@@ -59,6 +59,7 @@
         </div>
         <div class="tool-group">
           <button id="lengthBtn" class="chip-btn" type="button" aria-pressed="false">16 STEPS</button>
+          <button id="subBtn" class="chip-btn" type="button" aria-pressed="false" title="SUB 편집 모드: 드럼 스텝을 탭해 ×2/×3/×4 연타 설정 (PC는 Shift+클릭도 가능)">SUB</button>
           <div class="swing-wrap">
             <label for="swingRange" class="mini-label">SWING <b id="swingVal">0%</b></label>
             <input id="swingRange" class="range" type="range" min="0" max="60" step="1" value="0">
@@ -66,6 +67,7 @@
           <button id="clearAllBtn" class="chip-btn danger" type="button">CLEAR ALL</button>
           <button id="exportBtn" class="chip-btn" type="button">EXPORT</button>
           <button id="importBtn" class="chip-btn" type="button">IMPORT</button>
+          <button id="wavBtn" class="chip-btn" type="button" title="현재 패턴을 16-bit PCM WAV 파일로 저장">WAV</button>
           <input id="importFile" type="file" accept="application/json,.json" hidden>
         </div>
       </section>
@@ -134,7 +136,7 @@
 
     <footer class="footer">
       <span>POCKET-BIT · 100% WEB AUDIO API · NO SAMPLES · NO CDN</span>
-      <span class="footer-keys">SPACE: PLAY / STOP · 노브 드래그 · 더블클릭 초기화</span>
+      <span class="footer-keys">SPACE: PLAY / STOP · 노브 드래그 · 더블클릭 초기화 · SHIFT+스텝: 연타(SUB)</span>
     </footer>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

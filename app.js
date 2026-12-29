@@ -89,6 +89,25 @@
     return b;
   }
 
+  /* Sub Step rolls: subSteps[track][step] = 1..4 (1 = normal hit).
+     `spec` overrides only the steps that get a roll, e.g. { CH: { 2: 2, 15: 4 } }. */
+  function makeSubSteps(spec) {
+    var out = {};
+    DRUM_TRACKS.forEach(function (name) {
+      var a = new Array(STEPS);
+      for (var i = 0; i < STEPS; i++) a[i] = 1;
+      var ov = spec && spec[name];
+      if (ov) {
+        Object.keys(ov).forEach(function (k) {
+          var idx = Number(k);
+          if (idx >= 0 && idx < STEPS) a[idx] = clamp(Math.round(ov[k]), 1, 4);
+        });
+      }
+      out[name] = a;
+    });
+    return out;
+  }
+
   /* A = steps 0-15 (16-step mode), B = steps 16-31 (32-step A/B mode). */
   var PRESETS = {
     house: {
@@ -120,7 +139,7 @@
             [26, 0], [27, 3], [28, 0, 'a'], [29, 7], [30, 5, 's'], [31, 3]
           ])
         }),
-        fx: { drive: 0.16, delayMix: 0.18, delayFeedback: 0.28, delayTime: 0.36, reverbMix: 0.16 },
+        fx: { drive: 0.16, delayMix: 0.18, delayFeedback: 0.28, delayTime: 0.36, reverbMix: 0.16, sidechain: 0.4 },
         master: 0.8
       }
     },
@@ -157,7 +176,7 @@
             [24, 0, 'a'], [25, 12, 's'], [26, 0], [27, 7], [28, 0, 'a'], [29, 3], [30, 10, 's'], [31, 12]
           ])
         }),
-        fx: { drive: 0.42, delayMix: 0.14, delayFeedback: 0.34, delayTime: 0.34, reverbMix: 0.1 },
+        fx: { drive: 0.42, delayMix: 0.14, delayFeedback: 0.34, delayTime: 0.34, reverbMix: 0.1, sidechain: 0.28 },
         master: 0.8
       }
     },
@@ -192,7 +211,7 @@
             [16, 0, 'a'], [19, 0], [22, 0, 's'], [24, 12, 'a'], [26, 12], [27, 3, 's'], [28, 0, 'a'], [30, 10, 's']
           ])
         }),
-        fx: { drive: 0.18, delayMix: 0.12, delayFeedback: 0.25, delayTime: 0.321, reverbMix: 0.2 },
+        fx: { drive: 0.18, delayMix: 0.12, delayFeedback: 0.25, delayTime: 0.321, reverbMix: 0.2, sidechain: 0 },
         master: 0.8
       }
     },
@@ -224,7 +243,7 @@
             [16, 0, 'a'], [18, 0], [19, 7], [22, 0], [23, 3], [24, 0, 'a'], [26, 10], [27, 7], [30, 5, 's'], [31, 0]
           ])
         }),
-        fx: { drive: 0.22, delayMix: 0.2, delayFeedback: 0.32, delayTime: 0.381, reverbMix: 0.18 },
+        fx: { drive: 0.22, delayMix: 0.2, delayFeedback: 0.32, delayTime: 0.381, reverbMix: 0.18, sidechain: 0.22 },
         master: 0.8
       }
     },
@@ -256,7 +275,7 @@
             [16, 0, 'a'], [19, 0], [22, 7, 's'], [24, 3], [27, 10], [30, 7, 's']
           ])
         }),
-        fx: { drive: 0.24, delayMix: 0.3, delayFeedback: 0.44, delayTime: 0.54, reverbMix: 0.34 },
+        fx: { drive: 0.24, delayMix: 0.3, delayFeedback: 0.44, delayTime: 0.54, reverbMix: 0.34, sidechain: 0 },
         master: 0.8
       }
     },
@@ -288,7 +307,7 @@
             [16, 0, 'a'], [19, 7], [22, 0, 's'], [24, 0, 'a'], [27, 10], [30, 7, 's'], [31, 0]
           ])
         }),
-        fx: { drive: 0.3, delayMix: 0.1, delayFeedback: 0.2, delayTime: 0.326, reverbMix: 0.14 },
+        fx: { drive: 0.3, delayMix: 0.1, delayFeedback: 0.2, delayTime: 0.326, reverbMix: 0.14, sidechain: 0 },
         master: 0.8
       }
     },
@@ -322,7 +341,7 @@
             [24, 0, 'a'], [25, 12, 's'], [26, 3], [28, 0, 'a'], [30, 10, 's'], [31, 7]
           ])
         }),
-        fx: { drive: 0.3, delayMix: 0.2, delayFeedback: 0.34, delayTime: 0.357, reverbMix: 0.18 },
+        fx: { drive: 0.3, delayMix: 0.2, delayFeedback: 0.34, delayTime: 0.357, reverbMix: 0.18, sidechain: 0.45 },
         master: 0.8
       }
     },
@@ -356,7 +375,7 @@
             [26, 0, 'a'], [27, 7, 's'], [28, 0, 'a'], [30, 12, 's'], [31, 7]
           ])
         }),
-        fx: { drive: 0.26, delayMix: 0.16, delayFeedback: 0.3, delayTime: 0.352, reverbMix: 0.14 },
+        fx: { drive: 0.26, delayMix: 0.16, delayFeedback: 0.3, delayTime: 0.352, reverbMix: 0.14, sidechain: 0.22 },
         master: 0.8
       }
     },
@@ -388,7 +407,7 @@
             [16, 0, 'a'], [18, 12], [19, 0, 's'], [22, 0, 'a'], [24, 7, 's'], [26, 0, 'a'], [28, 12, 's'], [30, 7], [31, 0]
           ])
         }),
-        fx: { drive: 0.18, delayMix: 0.22, delayFeedback: 0.34, delayTime: 0.346, reverbMix: 0.22 },
+        fx: { drive: 0.18, delayMix: 0.22, delayFeedback: 0.34, delayTime: 0.346, reverbMix: 0.22, sidechain: 0.3 },
         master: 0.8
       }
     },
@@ -422,11 +441,20 @@
             [24, 0, 'a'], [26, 7, 's'], [28, 0, 'a'], [29, 3], [30, 12, 's'], [31, 10]
           ])
         }),
-        fx: { drive: 0.35, delayMix: 0.12, delayFeedback: 0.22, delayTime: 0.259, reverbMix: 0.12 },
+        fx: { drive: 0.35, delayMix: 0.12, delayFeedback: 0.22, delayTime: 0.259, reverbMix: 0.12, sidechain: 0 },
         master: 0.8
       }
     }
   };
+
+  /* Sub Step rolls baked into presets — only Trap 140 carries built-in
+     hi-hat rolls (×2 32nd rolls with a ×4 64th flurry at the end of each bar). */
+  var PRESET_SUBSTEPS = {
+    trap: { CH: { 2: 2, 6: 2, 10: 2, 14: 2, 15: 4, 18: 2, 22: 2, 26: 2, 30: 2, 31: 4 } }
+  };
+  Object.keys(PRESETS).forEach(function (key) {
+    PRESETS[key].pattern.subSteps = makeSubSteps(PRESET_SUBSTEPS[key]);
+  });
 
   /* ------------------------------------------------------------------------ */
   /* Pattern normalization (used for localStorage, import, presets)           */
@@ -461,6 +489,15 @@
       };
     });
 
+    /* Sub Step rolls (missing in older saved/imported patterns -> all 1) */
+    out.subSteps = {};
+    DRUM_TRACKS.forEach(function (name) {
+      var srcSub = (raw.subSteps && Array.isArray(raw.subSteps[name])) ? raw.subSteps[name] : [];
+      var subs = new Array(STEPS);
+      for (var k = 0; k < STEPS; k++) subs[k] = clamp(Math.round(numOr(srcSub[k], 1)), 1, 4);
+      out.subSteps[name] = subs;
+    });
+
     var bsrc = (raw.bass && typeof raw.bass === 'object') ? raw.bass : {};
     var bsteps = [];
     var bsarr = Array.isArray(bsrc.steps) ? bsrc.steps : [];
@@ -490,7 +527,8 @@
       delayMix: clamp(numOr(fsrc.delayMix, 0.18), 0, 1),
       delayFeedback: clamp(numOr(fsrc.delayFeedback, 0.3), 0, 0.9),
       delayTime: clamp(numOr(fsrc.delayTime, 0.36), 0.05, 0.8),
-      reverbMix: clamp(numOr(fsrc.reverbMix, 0.16), 0, 1)
+      reverbMix: clamp(numOr(fsrc.reverbMix, 0.16), 0, 1),
+      sidechain: clamp(numOr(fsrc.sidechain, 0), 0, 1)
     };
 
     return out;
@@ -509,6 +547,8 @@
     editorOctave: 2,
     playing: false,
     currentStep: -1,
+    subMode: false,
+    wavBusy: false,
     els: {},
     knobs: {},
     drumUI: {},
@@ -526,7 +566,8 @@
     { key: 'delayMix', label: 'DELAY', min: 0, max: 1, step: 0.01, fmt: pct },
     { key: 'delayFeedback', label: 'FEEDBACK', min: 0, max: 0.9, step: 0.01, fmt: pct },
     { key: 'delayTime', label: 'TIME', min: 0.05, max: 0.8, step: 0.005, fmt: ms },
-    { key: 'reverbMix', label: 'REVERB', min: 0, max: 1, step: 0.01, fmt: pct }
+    { key: 'reverbMix', label: 'REVERB', min: 0, max: 1, step: 0.01, fmt: pct },
+    { key: 'sidechain', label: 'SIDECHAIN', min: 0, max: 1, step: 0.01, fmt: pct }
   ];
 
   var BASS_KNOB_DEFS = [
@@ -741,8 +782,8 @@
   function cacheEls() {
     var ids = [
       'playBtn', 'playIcon', 'playLabel', 'bpmDisplay', 'lcd', 'lcdStep', 'bpmRange',
-      'masterKnob', 'presetButtons', 'lengthBtn', 'swingRange', 'swingVal',
-      'clearAllBtn', 'exportBtn', 'importBtn', 'importFile', 'fxKnobs',
+      'masterKnob', 'presetButtons', 'lengthBtn', 'subBtn', 'swingRange', 'swingVal',
+      'clearAllBtn', 'exportBtn', 'importBtn', 'wavBtn', 'importFile', 'fxKnobs',
       'drumTracks', 'bassCard', 'bassMuteBtn', 'bassClrBtn', 'waveSaw', 'waveSquare',
       'bassKnobs', 'bassGrid', 'accentGrid', 'slideGrid',
       'neStep', 'neNote', 'neOct', 'neRest', 'neKeys', 'neOctDown', 'neOctUp', 'neAcc', 'neSlide',
@@ -869,13 +910,19 @@
       grid.className = 'step-grid grid-32';
       grid.dataset.track = name;
       var buttons = [];
+      var badges = [];
       for (var i = 0; i < STEPS; i++) {
         var b = makeStepButton('', i, name + ' step ' + (i + 1));
+        var badge = document.createElement('span');
+        badge.className = 'sub-badge';
+        badge.setAttribute('aria-hidden', 'true');
+        b.appendChild(badge);
         (function (step) {
-          b.addEventListener('click', function () { onDrumStep(name, step); });
+          b.addEventListener('click', function (ev) { onDrumStep(name, step, ev); });
         })(i);
         grid.appendChild(b);
         buttons.push(b);
+        badges.push(badge);
       }
       card.appendChild(grid);
       host.appendChild(card);
@@ -911,7 +958,7 @@
       });
 
       state.drumUI[name] = {
-        card: card, grid: grid, buttons: buttons,
+        card: card, grid: grid, buttons: buttons, badges: badges,
         muteBtn: muteBtn, clrBtn: clrBtn,
         levelKnob: levelKnob, toneKnob: toneKnob
       };
@@ -1007,18 +1054,34 @@
     renderNoteEditor();
     applyGridLength();
     updatePresetActive();
+    syncSubModeUI();
     refreshPlayheadClasses();
+  }
+
+  function syncSubModeUI() {
+    if (state.els.subBtn) {
+      state.els.subBtn.classList.toggle('active', state.subMode);
+      state.els.subBtn.setAttribute('aria-pressed', state.subMode ? 'true' : 'false');
+    }
+    if (state.els.drumTracks) state.els.drumTracks.classList.toggle('sub-mode', state.subMode);
   }
 
   function renderDrumTrack(name) {
     var tr = state.pattern.tracks[name];
     var ui = state.drumUI[name];
     if (!ui) return;
+    var subs = (state.pattern.subSteps && state.pattern.subSteps[name]) || [];
     for (var i = 0; i < STEPS; i++) {
       var on = !!tr.steps[i];
+      var sub = subs[i] || 1;
       var b = ui.buttons[i];
       b.classList.toggle('on', on);
+      b.classList.toggle('has-sub', sub > 1);
+      b.dataset.sub = String(sub);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', name + ' step ' + (i + 1) + (sub > 1 ? ' ×' + sub : ''));
+      var badge = ui.badges && ui.badges[i];
+      if (badge) badge.textContent = sub > 1 ? '×' + sub : '';
     }
     ui.muteBtn.classList.toggle('active', tr.muted);
     ui.muteBtn.setAttribute('aria-pressed', tr.muted ? 'true' : 'false');
@@ -1151,24 +1214,28 @@
   /* ------------------------------------------------------------------------ */
   /* Engine sync & pattern loading                                            */
   /* ------------------------------------------------------------------------ */
-  function applyPatternToEngine() {
-    var p = state.pattern;
+  function configureEngine(eng, p) {
     DRUM_TRACKS.forEach(function (name) {
-      engine.setTrackLevel(name, p.tracks[name].level);
-      engine.setTrackMute(name, p.tracks[name].muted);
-      engine.setTrackTone(name, p.tracks[name].tone);
+      eng.setTrackLevel(name, p.tracks[name].level);
+      eng.setTrackMute(name, p.tracks[name].muted);
+      eng.setTrackTone(name, p.tracks[name].tone);
     });
-    engine.setTrackLevel('BASS', p.bass.level);
-    engine.setTrackMute('BASS', p.bass.muted);
-    engine.setBassParams({
+    eng.setTrackLevel('BASS', p.bass.level);
+    eng.setTrackMute('BASS', p.bass.muted);
+    eng.setBassParams({
       wave: p.bass.wave,
       cutoff: p.bass.cutoff,
       resonance: p.bass.resonance,
       decay: p.bass.decay,
       envMod: p.bass.envMod
     });
-    engine.setFx(p.fx);
-    engine.setMasterVolume(p.master);
+    eng.setFx(p.fx);
+    eng.setMasterVolume(p.master);
+    eng.setBpm(p.bpm);
+  }
+
+  function applyPatternToEngine() {
+    configureEngine(engine, state.pattern);
   }
 
   function loadPattern(raw, presetKey) {
@@ -1193,12 +1260,39 @@
   /* ------------------------------------------------------------------------ */
   /* Editing actions                                                          */
   /* ------------------------------------------------------------------------ */
-  function onDrumStep(name, step) {
+  function onDrumStep(name, step, ev) {
+    /* Shift+click (desktop) or SUB edit mode (touch/desktop) cycles 1→2→3→4→1 */
+    if (state.subMode || (ev && ev.shiftKey)) {
+      cycleSubStep(name, step);
+      return;
+    }
     var tr = state.pattern.tracks[name];
     tr.steps[step] = tr.steps[step] ? 0 : 1;
     touch();
     renderDrumTrack(name);
     if (tr.steps[step] && !tr.muted) previewDrum(name);
+  }
+
+  function cycleSubStep(name, step) {
+    var tr = state.pattern.tracks[name];
+    var arr = state.pattern.subSteps && state.pattern.subSteps[name];
+    if (!arr) return;
+    var cur = arr[step] || 1;
+    var next = cur >= 4 ? 1 : cur + 1;
+    arr[step] = next;
+    /* A roll only sounds on an active step — switch it on automatically. */
+    if (next > 1 && !tr.steps[step]) tr.steps[step] = 1;
+    touch();
+    renderDrumTrack(name);
+    if (tr.steps[step] && !tr.muted) previewDrumSub(name, next);
+    var meta = TRACK_META[name];
+    showToast(meta.name + ' ' + (step + 1) + '번 스텝 ' + (next > 1 ? '×' + next + ' 연타' : '일반 1타'));
+  }
+
+  function toggleSubMode() {
+    state.subMode = !state.subMode;
+    syncSubModeUI();
+    showToast(state.subMode ? 'SUB 모드 ON — 드럼 스텝을 탭해 ×2/×3/×4 연타' : 'SUB 모드 OFF');
   }
 
   function toggleMute(name) {
@@ -1220,6 +1314,8 @@
       if (state.selectedBassStep !== null) state.editorOctave = Math.floor(state.pattern.root / 12) - 1;
     } else {
       for (var i = 0; i < STEPS; i++) state.pattern.tracks[name].steps[i] = 0;
+      var subs = state.pattern.subSteps && state.pattern.subSteps[name];
+      if (subs) for (var j = 0; j < STEPS; j++) subs[j] = 1;
     }
     touch();
     renderAll();
@@ -1230,6 +1326,8 @@
     if (!window.confirm('모든 트랙의 스텝을 지울까요? (되돌릴 수 없어요)')) return;
     DRUM_TRACKS.forEach(function (name) {
       for (var i = 0; i < STEPS; i++) state.pattern.tracks[name].steps[i] = 0;
+      var subs = state.pattern.subSteps && state.pattern.subSteps[name];
+      if (subs) for (var j = 0; j < STEPS; j++) subs[j] = 1;
     });
     state.pattern.bass.steps.forEach(function (s) { s.n = null; s.acc = 0; s.sld = 0; });
     touch();
@@ -1323,6 +1421,7 @@
   function setBpm(v) {
     var bpm = clamp(Math.round(Number(v) || 125), 60, 200);
     state.pattern.bpm = bpm;
+    engine.setBpm(bpm);
     updateBpmDisplay(bpm);
     touch();
   }
@@ -1337,24 +1436,112 @@
   /* ------------------------------------------------------------------------ */
   /* Import / export                                                          */
   /* ------------------------------------------------------------------------ */
+  function patternSlug() {
+    return (state.pattern.name || 'pattern').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'pattern';
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
   function exportPattern() {
     try {
       var data = JSON.stringify(state.pattern, null, 2);
       var blob = new Blob([data], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      var slug = (state.pattern.name || 'pattern').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'pattern';
       var stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-      a.href = url;
-      a.download = 'pocket-bit-' + slug + '-' + stamp + '.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      downloadBlob(blob, 'pocket-bit-' + patternSlug() + '-' + stamp + '.json');
       showToast('패턴을 JSON 파일로 내보냈어요');
     } catch (err) {
       showToast('내보내기에 실패했어요');
     }
+  }
+
+  /* Offline WAV render: rebuild the same synthesis graph on an
+     OfflineAudioContext, schedule 2 bars (32 steps) of the current pattern,
+     add 1.5 s for reverb/delay tails, then encode 16-bit PCM WAV.
+     Shares PB.scheduleStep + AudioEngine with real-time playback. */
+  function exportWav() {
+    if (state.wavBusy) return;
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) {
+      showToast('이 브라우저는 WAV 렌더링을 지원하지 않아요');
+      return;
+    }
+    var p = state.pattern;
+    var sampleRate = 44100;
+    var stepDur = 60 / p.bpm / 4;
+    var len = p.length === 32 ? 32 : 16;
+    var loops = Math.max(1, Math.round(32 / len)); // 2 bars total (32 steps)
+    var leadIn = 0.05;
+    var tail = 1.5;
+    var totalSteps = len * loops;
+    var duration = leadIn + totalSteps * stepDur + tail;
+    var frames = Math.ceil(duration * sampleRate);
+    var offCtx;
+    try {
+      offCtx = new OAC(2, frames, sampleRate);
+    } catch (err) {
+      showToast('WAV 렌더링을 시작하지 못했어요');
+      return;
+    }
+
+    state.wavBusy = true;
+    if (state.els.wavBtn) {
+      state.els.wavBtn.disabled = true;
+      state.els.wavBtn.classList.add('busy');
+    }
+    showToast('WAV 렌더링 중…');
+
+    var offline = new AudioEngine(offCtx);
+    configureEngine(offline, p);
+    var seqState = { _lastNoteMidi: null };
+    for (var l = 0; l < loops; l++) {
+      for (var s = 0; s < len; s++) {
+        var nominal = leadIn + (l * len + s) * stepDur;
+        PB.scheduleStep(offline, p, s, nominal, stepDur, seqState);
+      }
+    }
+
+    function finish() {
+      state.wavBusy = false;
+      if (state.els.wavBtn) {
+        state.els.wavBtn.disabled = false;
+        state.els.wavBtn.classList.remove('busy');
+      }
+    }
+
+    var renderPromise;
+    try {
+      renderPromise = offCtx.startRendering();
+    } catch (err) {
+      renderPromise = null;
+    }
+    if (!renderPromise || typeof renderPromise.then !== 'function') {
+      finish();
+      showToast('WAV 렌더링을 시작하지 못했어요');
+      return;
+    }
+    renderPromise.then(function (buffer) {
+      try {
+        var blob = PB.encodeWav(buffer);
+        downloadBlob(blob, 'pocket-bit-' + patternSlug() + '-' + p.bpm + 'bpm.wav');
+        finish();
+        showToast('WAV 저장 완료!');
+      } catch (err) {
+        finish();
+        showToast('WAV 인코딩에 실패했어요');
+      }
+    }, function () {
+      finish();
+      showToast('WAV 렌더링에 실패했어요');
+    });
   }
 
   function handleImportFile(file) {
@@ -1391,6 +1578,20 @@
     ensureAudio().then(function (ok) {
       if (!ok || !engine.ctx) return;
       engine.triggerDrum(name, engine.ctx.currentTime + 0.005, 1);
+    });
+  }
+
+  /* Audition a sub-step roll (the same spacing/velocity the sequencer uses). */
+  function previewDrumSub(name, n) {
+    ensureAudio().then(function (ok) {
+      if (!ok || !engine.ctx) return;
+      var count = Math.max(1, Math.min(4, n || 1));
+      var stepDur = 60 / (state.pattern.bpm || 125) / 4;
+      var t0 = engine.ctx.currentTime + 0.005;
+      for (var k = 0; k < count; k++) {
+        var vel = count === 1 ? 1 : 0.7 + 0.3 * (k / (count - 1));
+        engine.triggerDrum(name, t0 + k * (stepDur / count), vel);
+      }
     });
   }
 
@@ -1441,9 +1642,11 @@
     els.bpmRange.addEventListener('input', function () { setBpm(els.bpmRange.value); });
     els.swingRange.addEventListener('input', function () { setSwing(els.swingRange.value); });
     els.lengthBtn.addEventListener('click', toggleLength);
+    els.subBtn.addEventListener('click', toggleSubMode);
     els.clearAllBtn.addEventListener('click', clearAllSteps);
     els.exportBtn.addEventListener('click', exportPattern);
     els.importBtn.addEventListener('click', function () { els.importFile.click(); });
+    els.wavBtn.addEventListener('click', exportWav);
     els.importFile.addEventListener('change', function () {
       handleImportFile(els.importFile.files && els.importFile.files[0]);
     });

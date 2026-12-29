@@ -4,7 +4,10 @@
  *   - 6 drum voices : BD, SD, CP, LT, CH, OH  (808/909 style synthesis)
  *   - 1 bass voice  : TB-303 style mono synth (saw/square + LPF + accent/slide)
  *   - master FX     : overdrive (WaveShaper), feedback delay, procedural reverb,
- *                     compressor + limiter, master volume
+ *                     sidechain pumping (BD -> BASS/OH ducking), compressor +
+ *                     limiter, master volume
+ *   - The same graph can be built on an OfflineAudioContext (pass it to the
+ *     constructor) for fast WAV rendering via PB.encodeWav().
  * ========================================================================== */
 (function (global) {
   'use strict';
@@ -12,6 +15,8 @@
   var NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   var DRUM_TRACKS = ['BD', 'SD', 'CP', 'LT', 'CH', 'OH'];
   var ALL_TRACKS = DRUM_TRACKS.concat(['BASS']);
+  /* Tracks whose output passes through the BD-triggered sidechain gain. */
+  var SIDECHAIN_TRACKS = ['BASS', 'OH'];
 
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 
@@ -38,18 +43,27 @@
   /* ------------------------------------------------------------------------ */
   /* AudioEngine                                                              */
   /* ------------------------------------------------------------------------ */
-  function AudioEngine() {
-    this.ctx = null;
+  /* `context` is optional: pass an OfflineAudioContext to build the same
+     synthesis graph for offline rendering; omit it for real-time playback
+     (the AudioContext is then created lazily by ensure()). */
+  function AudioEngine(context) {
+    this.ctx = context || null;
     this.ready = false;
 
     this.masterVolume = 0.8;
+    this.bpm = 125;
     this.levels = { BD: 0.95, SD: 0.8, CP: 0.7, LT: 0.75, CH: 0.5, OH: 0.5, BASS: 0.8 };
     this.mutes = { BD: false, SD: false, CP: false, LT: false, CH: false, OH: false, BASS: false };
     this.tones = { BD: 0.5, SD: 0.5, CP: 0.5, LT: 0.5, CH: 0.5, OH: 0.5 };
     this.bass = { wave: 'sawtooth', cutoff: 0.35, resonance: 0.5, decay: 0.22, envMod: 0.5 };
-    this.fx = { drive: 0.15, delayMix: 0.18, delayFeedback: 0.3, delayTime: 0.36, reverbMix: 0.16 };
+    this.fx = { drive: 0.15, delayMix: 0.18, delayFeedback: 0.3, delayTime: 0.36, reverbMix: 0.16, sidechain: 0 };
 
     this._ohVoices = [];
+
+    if (this.ctx) {
+      this._build();
+      this.ready = true;
+    }
   }
 
   /* Lazily create the AudioContext (must be called from a user gesture the
@@ -167,26 +181,35 @@
     this.delayTone.connect(this.delayFeedback);
     this.delayFeedback.connect(this.delay);
 
+    /* ----- sidechain bus: BD-triggered ducking for BASS / OH --------------- */
+    this.sidechainGain = ctx.createGain();
+    this.sidechainGain.gain.value = 1;
+    this.sidechainGain.connect(this.masterIn);
+
     /* ----- per-track output gains + fixed FX sends ------------------------- */
     this.trackGains = {};
     for (i = 0; i < ALL_TRACKS.length; i++) {
       var name = ALL_TRACKS[i];
       var g = ctx.createGain();
       g.gain.value = this.mutes[name] ? 0 : this.levels[name];
-      g.connect(this.masterIn);
+      var pumped = SIDECHAIN_TRACKS.indexOf(name) >= 0;
+      if (pumped) g.connect(this.sidechainGain);
+      else g.connect(this.masterIn);
       this.trackGains[name] = g;
+      /* FX sends tap after the sidechain gain so the ducked signal feeds them. */
+      var sendTap = pumped ? this.sidechainGain : g;
 
       var s = SEND_DEFAULTS[name];
       if (s.rev > 0) {
         var rg = ctx.createGain();
         rg.gain.value = s.rev;
-        g.connect(rg);
+        sendTap.connect(rg);
         rg.connect(this.reverbSend);
       }
       if (s.del > 0) {
         var dg = ctx.createGain();
         dg.gain.value = s.del;
-        g.connect(dg);
+        sendTap.connect(dg);
         dg.connect(this.delaySend);
       }
     }
@@ -233,6 +256,34 @@
   AudioEngine.prototype.setMasterVolume = function (v) {
     this.masterVolume = clamp(v, 0, 1);
     if (this.ctx) this.masterGain.gain.setTargetAtTime(this.masterVolume, this.ctx.currentTime, 0.02);
+  };
+
+  AudioEngine.prototype.setBpm = function (v) {
+    this.bpm = clamp(Number(v) || 125, 30, 300);
+  };
+
+  /* Sidechain pumping: on every BD hit, duck the sidechain bus (BASS/OH) to
+     1 - amount*0.92 and release with a BPM-proportional envelope
+     (hold 0.08 beat, ~95% recovered after 0.42 beat). */
+  AudioEngine.prototype._pumpSidechain = function (t) {
+    if (!this.sidechainGain || !this.ctx) return;
+    var amt = clamp(Number(this.fx.sidechain) || 0, 0, 1);
+    if (amt <= 0.001) return;
+    var beat = 60 / clamp(Number(this.bpm) || 125, 30, 300);
+    var depth = 1 - amt * 0.92;      // 0% -> 1.0, 100% -> 0.08
+    var attack = Math.min(0.006, beat * 0.02);
+    var hold = beat * 0.08;
+    var tau = (beat * 0.42) / 3;     // one time constant = 0.14 beat
+    var g = this.sidechainGain.gain;
+    var when = Math.max(t, this.ctx.currentTime);
+    if (typeof g.cancelAndHoldAtTime === 'function') {
+      g.cancelAndHoldAtTime(when);
+      g.linearRampToValueAtTime(depth, when + attack);
+      g.setTargetAtTime(1, when + attack + hold, tau);
+    } else {
+      g.setValueAtTime(depth, when);
+      g.setTargetAtTime(1, when + hold, tau);
+    }
   };
 
   AudioEngine.prototype._applyTrackGain = function (name) {
@@ -297,11 +348,12 @@
     }
   };
 
-  /* BD — Kick: pitch-enveloped sine + short click */
+  /* BD — Kick: pitch-enveloped sine + short click (also pumps the sidechain) */
   AudioEngine.prototype._bd = function (t, vel) {
     var ctx = this.ctx;
     var out = this.trackGains.BD;
     var tone = this.tones.BD;
+    this._pumpSidechain(t);
     var startF = 105 + tone * 85;   // 105 .. 190 Hz
     var endF = 38 + tone * 24;      // 38 .. 62 Hz
     var decay = 0.42;
@@ -549,8 +601,53 @@
   };
 
   /* ------------------------------------------------------------------------ */
+  /* WAV encoding — AudioBuffer -> RIFF/WAVE 16-bit PCM Blob                  */
+  /* ------------------------------------------------------------------------ */
+  function encodeWav(buffer) {
+    var numCh = Math.max(1, buffer.numberOfChannels || 2);
+    var sr = buffer.sampleRate;
+    var frames = buffer.length;
+    var bytesPerSample = 2;
+    var dataSize = frames * numCh * bytesPerSample;
+    var ab = new ArrayBuffer(44 + dataSize);
+    var view = new DataView(ab);
+    function writeStr(off, s) {
+      for (var k = 0; k < s.length; k++) view.setUint8(off + k, s.charCodeAt(k));
+    }
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);          // fmt chunk size
+    view.setUint16(20, 1, true);           // audio format: PCM
+    view.setUint16(22, numCh, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * numCh * bytesPerSample, true); // byte rate
+    view.setUint16(32, numCh * bytesPerSample, true);      // block align
+    view.setUint16(34, 16, true);          // bits per sample
+    writeStr(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    var chans = [];
+    for (var c = 0; c < numCh; c++) chans.push(buffer.getChannelData(c));
+    var offset = 44;
+    for (var i = 0; i < frames; i++) {
+      for (var ch = 0; ch < numCh; ch++) {
+        var v = chans[ch][i];
+        if (!isFinite(v)) v = 0;
+        v = Math.max(-1, Math.min(1, v));
+        view.setInt16(offset, v < 0 ? Math.round(v * 0x8000) : Math.round(v * 0x7FFF), true);
+        offset += 2;
+      }
+    }
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+
+  /* ------------------------------------------------------------------------ */
   global.PB = global.PB || {};
   global.PB.AudioEngine = AudioEngine;
+  global.PB.encodeWav = encodeWav;
+  global.PB.SIDECHAIN_TRACKS = SIDECHAIN_TRACKS;
   global.PB.DRUM_TRACKS = DRUM_TRACKS;
   global.PB.ALL_TRACKS = ALL_TRACKS;
   global.PB.NOTE_NAMES = NOTE_NAMES;

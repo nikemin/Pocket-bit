@@ -23,16 +23,21 @@ Roland **AIRA Compact T-8 Beat Machine**의 감성과 핵심 워크플로를 PC 
 | **BASS** | TB-303 스타일 모노 신스 | SAW/SQR, CUTOFF, RESO, DECAY, ENV MOD |
 
 - **BASS**: `Sawtooth / Square` 파형 선택, 로우패스 필터(+ Cutoff/Resonance/Decay/Env Mod), 스텝별 음정·`Accent`(볼륨·필터 강조)·`Slide`(포르타멘토 글라이드)
-- **마스터 FX**: `Overdrive`(WaveShaper), `Delay`(피드백 딜레이 + 톤 필터), `Reverb`(프로시저럴 임펄스 응답 ConvolverNode), 마스터 볼륨, 컴프레서 + 리미터
+- **마스터 FX**: `Overdrive`(WaveShaper), `Delay`(피드백 딜레이 + 톤 필터), `Reverb`(프로시저럴 임펄스 응답 ConvolverNode), **`Sidechain`**(킥에 맞춰 BASS·OH가 눌리는 펌핑), 마스터 볼륨, 컴프레서 + 리미터
+- **Sidechain 펌핑**: `MASTER FX`의 `SIDECHAIN` 노브(0~100%). `BD`(킥)이 울릴 때마다 `sidechainGain` 버스가 `1 − amount×0.92`까지 순간적으로 눌렸다가 BPM에 비례한 릴리즈(홀드 0.08비트 + 약 0.42비트 회복)로 돌아옵니다. BASS와 OH 출력이 이 버스를 거쳐 마스터로 가므로 `PLAY` 중 노브를 올리면 "우웅~ 우웅~" 펌핑이 바로 느껴집니다. House 125는 40%, Tech House 126은 45%가 기본값이고, `fx.sidechain` 필드가 없는 기존 저장·JSON 패턴은 0%로 안전하게 폴백합니다.
 
 ### 2. 정밀 스텝 시퀀서 (`sequencer.js`)
 - `AudioContext.currentTime` 기반 **Look-ahead 스케줄링**(25ms 타이머, 120ms 선행 예약)으로 JS 타이머 지터 최소화
 - 16스텝 기본, **32스텝 A/B 모드** 토글(노트·드럼 모두 32스텝 저장)
 - `BPM` 60~200, `Swing` 0~60%(홀수 16분 스텝 지연), `Play / Stop`
-- 트랙별 `MUTE`, 트랙별 `CLR`(스텝 지우기), 전체 `CLEAR ALL`
+- **Sub Step 연타**: 드럼 6트랙의 스텝별 `subSteps[track][step]`(1=일반, 2/3/4=연타). 한 스텝 길이를 `n`등분해 `t + k×(stepDur/n)` 시각에 `n`번 발음하며, 뒤로 갈수록 벨로시티가 살짝 올라갑니다(0.70 → 1.00). `Trap 140` 프리셋의 `CH`에는 `×2` 롤과 마디 끝 `×4` 플러리가 기본으로 들어 있어 프리셋만 눌러도 바로 체험할 수 있습니다
+  - **SUB 편집 모드**: 상단 `SUB` 버튼을 켜고 드럼 스텝을 탭하면 `×1→×2→×3→×4→×1` 순환(모바일·PC 공용)
+  - **Shift+클릭**(PC): `SUB` 모드 없이도 같은 순환. 꺼져 있던 스텝에 연타를 주면 자동으로 켜지고, 켜진 스텝 우상단에 `×2`·`×3`·`×4` 배지가 표시됩니다
+- 트랙별 `MUTE`, 트랙별 `CLR`(스텝·연타 지우기), 전체 `CLEAR ALL`
 - 현재 재생 스텝 하이라이트 + LCD의 `STEP 05 · A/B` 표시
 - **기본 프리셋 10종**: `House 125`, `Acid Techno 132`, `Trap 140`, `Minimal Break 118`, `Lo-Fi 82`, `Boom Bap 92`, `Tech House 126`, `Electro 128`, `Garage 130`, `DnB 174` (각 프리셋에 16스텝 A + 32스텝 B 배리에이션 내장)
 - **`localStorage` 자동 저장·복원**, 패턴 **JSON Export / Import**
+- **WAV 오디오 내보내기(`WAV` 버튼)**: `OfflineAudioContext`(스테레오 44.1kHz)에 실시간과 같은 `AudioEngine` 그래프와 `PB.scheduleStep`을 그대로 올려 현재 패턴 2바(16스텝이면 2회 반복, 32스텝이면 1회) + 리버브/딜레이 꼬리 1.5초를 실시간보다 훨씬 빠르게 오프라인 렌더링하고, 16-bit PCM `RIFF/WAVE` Blob으로 인코딩해 `pocket-bit-<이름>-<bpm>bpm.wav`로 즉시 다운로드합니다. 렌더 중에는 `WAV 렌더링 중…` → 완료 시 `WAV 저장 완료!` 토스트가 뜹니다
 
 ### 3. UI (`index.html`, `styles.css`, `app.js`)
 - T-8 오마주: 매트 블랙 패널, 주황 포인트, **SVG로 직접 그린 7세그먼트 빨간 LED BPM 디스플레이**
@@ -86,6 +91,9 @@ npx serve .
    - `ACCENT` / `SLIDE` 줄(또는 편집 패널의 토글)로 스텝별 강조·글라이드 지정
 5. 상단 `16 STEPS` 버튼을 누르면 **32 STEPS (A/B)** 모드로 바뀌어 B 파트까지 재생합니다(다시 누르면 16스텝으로 복귀).
 6. `EXPORT`로 현재 패턴을 JSON 파일로 저장하고, `IMPORT`로 다시 불러올 수 있습니다. 편집 내용은 자동으로 브라우저에 저장됩니다.
+7. **연타(Sub Step)**: 상단 `SUB` 버튼을 켜고 드럼 스텝을 탭하면 그 스텝이 `×1→×2→×3→×4→×1`로 바뀝니다(PC는 `Shift+클릭`도 가능). 연타가 걸린 스텝은 우상단에 `×2`·`×4` 배지가 보이고, `Trap 140`의 `CH`에서 바로 들어볼 수 있습니다.
+8. **펌핑(Sidechain)**: `MASTER FX`의 `SIDECHAIN` 노브를 올리면 킥마다 베이스·오픈햇이 눌렸다가 BPM에 맞춰 풀립니다(하우스/테크하우스 프리셋은 40~45% 내장).
+9. **WAV 저장**: 상단 `WAV` 버튼을 누르면 현재 패턴 2바가 담긴 `pocket-bit-<이름>-<bpm>bpm.wav`(44.1kHz 스테레오 16-bit PCM) 파일이 다운로드됩니다.
 
 ---
 
@@ -95,8 +103,8 @@ npx serve .
 Pocket-bit/
 ├── index.html              # 앱 셸 (헤더 트랜스포트, 프리셋 바, FX, 트랙 영역)
 ├── styles.css              # T-8 오마주 테마 · 반응형 · 노브/스텝 UI 스타일
-├── audio.js                # Web Audio 합성 엔진 (드럼 6 + 베이스 + 마스터 FX)
-├── sequencer.js            # Look-ahead 스텝 시퀀서 (스윙, 16/32, 콜백)
+├── audio.js                # Web Audio 합성 엔진 (드럼 6 + 베이스 + 마스터 FX + Sidechain + WAV 인코더)
+├── sequencer.js            # Look-ahead 스텝 시퀀서 (스윙, 16/32, Sub Step, 오프라인 렌더 공유)
 ├── app.js                  # 상태·UI·프리셋·저장/불러오기·7세그먼트·노트 편집
 ├── manifest.json           # PWA 매니페스트
 ├── sw.js                   # Service Worker (오프라인 앱 셸 캐시)
@@ -119,26 +127,29 @@ Pocket-bit/
   "tracks": {
     "BD": { "muted": false, "level": 0.95, "tone": 0.55, "steps": [1,0,0,0, ... 32개] }
   },
+  "subSteps": {
+    "BD": [1,1, ... 32개], "CH": [1,1,2,1, ... 32개]
+  },
   "bass": {
     "muted": false, "level": 0.8, "wave": "sawtooth",
     "cutoff": 0.3, "resonance": 0.45, "decay": 0.2, "envMod": 0.5,
     "steps": [{ "n": 0, "acc": 1, "sld": 0 }, ... 32개]
   },
-  "fx": { "drive": 0.16, "delayMix": 0.18, "delayFeedback": 0.28, "delayTime": 0.36, "reverbMix": 0.16 },
+  "fx": { "drive": 0.16, "delayMix": 0.18, "delayFeedback": 0.28, "delayTime": 0.36, "reverbMix": 0.16, "sidechain": 0.4 },
   "master": 0.8
 }
 ```
 - `root`: 베이스 기준음 MIDI 번호(기본 36 = C2). `bass.steps[i].n`은 기준음 기준 반음 오프셋, `null`이면 쉼표.
 - 스텝 배열은 항상 32개이며 `length`(16/32)에 따라 앞 16개 또는 32개를 재생합니다.
+- `subSteps[트랙][스텝]`: `1` 일반, `2`·`3`·`4` 연타(생략 시 전부 1). `fx.sidechain`: 0~1(생략 시 0) — 구버전 JSON·저장 데이터와 그대로 호환됩니다.
 
 ---
 
 ## 🧭 향후 확장 아이디어
 
 - **MIDI 출력 / 입력**: Web MIDI API로 외부 신스·컨트롤러 연결, 노트·클록 전송
-- **WAV 내보내기**: `OfflineAudioContext`로 패턴을 렌더링해 파일로 저장
 - **64패턴 뱅크 & 체인**: A/B/C/D 패턴 뱅크, 패턴 체인·송 모드
-- **스텝별 벨로시티/확률**: 드럼 스텝 세기, 래칫(32분 롤), 확률·플램
+- **스텝별 벨로시티/확률**: 드럼 스텝 세기, 확률·플램
 - **추가 드럼 보이스**: Rim, Cowbell, Clave 등 T-8 계열 확장
 - **라이브 녹음/오버더빙**: 연주를 기록해 패턴으로 굳히기
 - **프리셋 공유**: URL 해시에 패턴을 인코딩해 링크로 공유

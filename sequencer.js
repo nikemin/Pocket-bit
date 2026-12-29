@@ -4,12 +4,69 @@
  *   - 16 steps (A) or 32 steps (A/B)
  *   - Swing: odd 16th steps are delayed
  *   - Schedules drum hits + bass notes (accent / slide) a little ahead of time
+ *   - Sub Step rolls: a drum step can be split into 2/3/4 rapid hits
+ *     (pattern.subSteps[track][step] = 1..4, default 1)
+ *   - scheduleStep() is shared with app.js's OfflineAudioContext WAV render
  *   - Fires onStep(step, time) just when the step sounds (for the LED playhead)
  * ========================================================================== */
 (function (global) {
   'use strict';
 
   var DRUM_TRACKS = ['BD', 'SD', 'CP', 'LT', 'CH', 'OH'];
+
+  function clampInt(v, lo, hi, d) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n)) n = d;
+    return Math.min(hi, Math.max(lo, n));
+  }
+
+  /* Schedule one step of the pattern on `engine` at time `t`.
+     `stepDur` is the nominal 16th-note length in seconds.
+     `state` holds the running bass slide state ({ _lastNoteMidi }). */
+  function scheduleStep(engine, p, step, t, stepDur, state) {
+    var i, name, tr;
+
+    /* Drum tracks (with optional sub-step rolls) */
+    for (i = 0; i < DRUM_TRACKS.length; i++) {
+      name = DRUM_TRACKS[i];
+      tr = p.tracks[name];
+      if (!tr || tr.muted || !tr.steps[step]) continue;
+
+      var n = 1;
+      var subArr = p.subSteps && p.subSteps[name];
+      if (subArr) n = clampInt(subArr[step], 1, 4, 1);
+
+      if (n <= 1) {
+        engine.triggerDrum(name, t, 1);
+      } else {
+        var iv = stepDur / n;
+        for (var k = 0; k < n; k++) {
+          /* Slight crescendo on the roll (0.70 -> 1.00) for a trap-roll feel. */
+          var vel = 0.7 + 0.3 * (k / (n - 1));
+          engine.triggerDrum(name, t + k * iv, vel);
+        }
+      }
+    }
+
+    /* Bass track */
+    var b = p.bass;
+    if (b) {
+      var bs = b.steps[step];
+      if (bs && bs.n !== null && bs.n !== undefined) {
+        var midi = p.root + bs.n;
+        var prevMidi = state ? state._lastNoteMidi : null;
+        if (!b.muted) {
+          engine.triggerBass(t, midi, {
+            accent: !!bs.acc,
+            slide: !!bs.sld,
+            prevMidi: prevMidi,
+            gateDur: stepDur * (bs.sld ? 0.86 : 0.62)
+          });
+        }
+        if (state) state._lastNoteMidi = midi;
+      }
+    }
+  }
 
   function Sequencer(engine) {
     this.engine = engine;
@@ -84,6 +141,7 @@
     var ctx = this.engine.ctx;
     var p = this.getPattern();
     if (!this.isPlaying || !ctx || !p) return;
+    if (typeof this.engine.setBpm === 'function') this.engine.setBpm(p.bpm);
 
     var horizon = ctx.currentTime + this.lookahead;
     var guard = 0;
@@ -103,34 +161,8 @@
     var swing = Math.max(0, Math.min(60, p.swing || 0)) / 100;
     var swingDelay = (step % 2 === 1) ? swing * 0.5 * stepDur : 0;
     var t = nominalTime + swingDelay;
-    var i, name, tr;
 
-    /* Drum tracks */
-    for (i = 0; i < DRUM_TRACKS.length; i++) {
-      name = DRUM_TRACKS[i];
-      tr = p.tracks[name];
-      if (!tr || tr.muted) continue;
-      if (tr.steps[step]) this.engine.triggerDrum(name, t, 1);
-    }
-
-    /* Bass track */
-    var b = p.bass;
-    if (b) {
-      var bs = b.steps[step];
-      if (bs && bs.n !== null && bs.n !== undefined) {
-        var midi = p.root + bs.n;
-        var prevMidi = this._lastNoteMidi;
-        if (!b.muted) {
-          this.engine.triggerBass(t, midi, {
-            accent: !!bs.acc,
-            slide: !!bs.sld,
-            prevMidi: prevMidi,
-            gateDur: stepDur * (bs.sld ? 0.86 : 0.62)
-          });
-        }
-        this._lastNoteMidi = midi;
-      }
-    }
+    scheduleStep(this.engine, p, step, t, stepDur, this);
 
     /* Visual playhead callback, timed to the audio schedule */
     if (this.onStep) {
@@ -147,4 +179,5 @@
 
   global.PB = global.PB || {};
   global.PB.Sequencer = Sequencer;
+  global.PB.scheduleStep = scheduleStep;
 })(typeof window !== 'undefined' ? window : this);
