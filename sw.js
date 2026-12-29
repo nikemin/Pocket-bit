@@ -32,8 +32,9 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys()
       .then(function (keys) {
-        return Promise.all(keys.filter(function (k) { return k !== CACHE_VERSION; })
-          .map(function (k) { return caches.delete(k); }));
+        return Promise.all(keys.filter(function (k) {
+          return k !== CACHE_VERSION && k.indexOf('pocket-bit-') === 0;
+        }).map(function (k) { return caches.delete(k); }));
       })
       .then(function () { return self.clients.claim(); })
   );
