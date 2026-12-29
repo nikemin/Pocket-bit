@@ -31,7 +31,7 @@ Roland **AIRA Compact T-8 Beat Machine**의 감성과 핵심 워크플로를 PC 
 - `BPM` 60~200, `Swing` 0~60%(홀수 16분 스텝 지연), `Play / Stop`
 - 트랙별 `MUTE`, 트랙별 `CLR`(스텝 지우기), 전체 `CLEAR ALL`
 - 현재 재생 스텝 하이라이트 + LCD의 `STEP 05 · A/B` 표시
-- **기본 프리셋 4종**: `House 125`, `Acid Techno 132`, `Trap 140`, `Minimal Break 118` (각 프리셋에 16스텝 A + 32스텝 B 배리에이션 내장)
+- **기본 프리셋 10종**: `House 125`, `Acid Techno 132`, `Trap 140`, `Minimal Break 118`, `Lo-Fi 82`, `Boom Bap 92`, `Tech House 126`, `Electro 128`, `Garage 130`, `DnB 174` (각 프리셋에 16스텝 A + 32스텝 B 배리에이션 내장)
 - **`localStorage` 자동 저장·복원**, 패턴 **JSON Export / Import**
 
 ### 3. UI (`index.html`, `styles.css`, `app.js`)
@@ -78,7 +78,7 @@ npx serve .
 ## 🎮 사용법 요약
 
 1. 첫 **PLAY** 탭 시 오디오 엔진이 깨어나고 시퀀서가 시작됩니다.
-2. 상단 **PRESET** 버튼으로 4가지 패턴을 불러오고, 자유롭게 스텝을 편집하세요.
+2. 상단 **PRESET** 버튼으로 10가지 패턴을 불러오고, 자유롭게 스텝을 편집하세요.
 3. 드럼 트랙: 스텝 버튼을 탭해 온/오프, `MUTE`로 음소거, `CLR`로 그 트랙 스텝만 지우기.
 4. 베이스 트랙:
    - `NOTE` 줄에서 스텝을 탭해 선택(흰 테두리) → 아래 12건반으로 음정 입력

@@ -227,6 +227,204 @@
         fx: { drive: 0.22, delayMix: 0.2, delayFeedback: 0.32, delayTime: 0.381, reverbMix: 0.18 },
         master: 0.8
       }
+    },
+
+    lofi82: {
+      label: 'LO-FI 82',
+      pattern: {
+        name: 'Lo-Fi 82',
+        bpm: 82,
+        swing: 24,
+        length: 16,
+        root: 36,
+        tracks: {
+          BD: makeDrum(false, 0.92, 0.42, drum([0, 7, 10, 16, 23, 26, 29])),
+          SD: makeDrum(false, 0.68, 0.38, drum([4, 12, 20, 28])),
+          CP: makeDrum(false, 0.4, 0.45, drum([12, 28])),
+          LT: makeDrum(false, 0.58, 0.42, drum([14, 30])),
+          CH: makeDrum(false, 0.36, 0.42, drum([0, 2, 3, 4, 6, 8, 10, 11, 12, 14, 16, 18, 19, 20, 22, 24, 26, 27, 28, 30])),
+          OH: makeDrum(false, 0.32, 0.5, drum([6, 14, 22, 30]))
+        },
+        bass: makeBass({
+          wave: 'square',
+          cutoff: 0.2,
+          resonance: 0.2,
+          decay: 0.42,
+          envMod: 0.3,
+          steps: bass([
+            [0, 0, 'a'], [3, 0], [6, 7, 's'], [8, 0], [11, 10], [14, 7, 's'],
+            [16, 0, 'a'], [19, 0], [22, 7, 's'], [24, 3], [27, 10], [30, 7, 's']
+          ])
+        }),
+        fx: { drive: 0.24, delayMix: 0.3, delayFeedback: 0.44, delayTime: 0.54, reverbMix: 0.34 },
+        master: 0.8
+      }
+    },
+
+    boombap92: {
+      label: 'BOOM BAP 92',
+      pattern: {
+        name: 'Boom Bap 92',
+        bpm: 92,
+        swing: 28,
+        length: 16,
+        root: 36,
+        tracks: {
+          BD: makeDrum(false, 0.95, 0.46, drum([0, 7, 10, 13, 16, 19, 23, 26])),
+          SD: makeDrum(false, 0.85, 0.48, drum([4, 12, 20, 28])),
+          CP: makeDrum(false, 0.45, 0.5, drum([12, 28])),
+          LT: makeDrum(false, 0.66, 0.45, drum([15, 31])),
+          CH: makeDrum(false, 0.42, 0.48, drum([0, 2, 4, 6, 8, 10, 11, 12, 16, 18, 20, 22, 24, 26, 27, 28])),
+          OH: makeDrum(false, 0.36, 0.38, drum([14, 30]))
+        },
+        bass: makeBass({
+          wave: 'square',
+          cutoff: 0.16,
+          resonance: 0.32,
+          decay: 0.55,
+          envMod: 0.36,
+          steps: bass([
+            [0, 0, 'a'], [3, 0], [6, 7, 's'], [8, 0, 'a'], [11, 0], [14, 12, 's'],
+            [16, 0, 'a'], [19, 7], [22, 0, 's'], [24, 0, 'a'], [27, 10], [30, 7, 's'], [31, 0]
+          ])
+        }),
+        fx: { drive: 0.3, delayMix: 0.1, delayFeedback: 0.2, delayTime: 0.326, reverbMix: 0.14 },
+        master: 0.8
+      }
+    },
+
+    techhouse126: {
+      label: 'TECH HOUSE 126',
+      pattern: {
+        name: 'Tech House 126',
+        bpm: 126,
+        swing: 14,
+        length: 16,
+        root: 36,
+        tracks: {
+          BD: makeDrum(false, 0.95, 0.58, drum([0, 4, 8, 12, 16, 20, 24, 28])),
+          SD: makeDrum(false, 0.62, 0.52, drum([12, 28])),
+          CP: makeDrum(false, 0.6, 0.55, drum([4, 12, 20, 28])),
+          LT: makeDrum(false, 0.72, 0.62, drum([3, 6, 11, 14, 17, 21, 26, 30, 31])),
+          CH: makeDrum(false, 0.36, 0.4, drum([0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15, 16, 17, 19, 20, 21, 23, 24, 25, 27, 28, 29, 31])),
+          OH: makeDrum(false, 0.42, 0.38, drum([2, 6, 10, 14, 18, 22, 26, 30]))
+        },
+        bass: makeBass({
+          wave: 'sawtooth',
+          cutoff: 0.3,
+          resonance: 0.7,
+          decay: 0.18,
+          envMod: 0.65,
+          steps: bass([
+            [0, 0, 'a'], [1, 0], [3, 12, 's'], [4, 0, 'a'], [6, 7, 's'], [7, 0],
+            [8, 0, 'a'], [10, 10, 's'], [11, 0], [12, 0, 'a'], [13, 3], [14, 7, 's'], [15, 12],
+            [16, 0, 'a'], [18, 12, 's'], [19, 0], [20, 0, 'a'], [22, 7, 's'], [23, 0],
+            [24, 0, 'a'], [25, 12, 's'], [26, 3], [28, 0, 'a'], [30, 10, 's'], [31, 7]
+          ])
+        }),
+        fx: { drive: 0.3, delayMix: 0.2, delayFeedback: 0.34, delayTime: 0.357, reverbMix: 0.18 },
+        master: 0.8
+      }
+    },
+
+    electro128: {
+      label: 'ELECTRO 128',
+      pattern: {
+        name: 'Electro 128',
+        bpm: 128,
+        swing: 0,
+        length: 16,
+        root: 36,
+        tracks: {
+          BD: makeDrum(false, 0.95, 0.6, drum([0, 3, 6, 10, 16, 19, 22, 25, 28])),
+          SD: makeDrum(false, 0.82, 0.52, drum([4, 12, 20, 28])),
+          CP: makeDrum(false, 0.58, 0.55, drum([4, 12, 20, 28])),
+          LT: makeDrum(false, 0.68, 0.58, drum([13, 15, 29, 31])),
+          CH: makeDrum(false, 0.4, 0.42, drum([0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31])),
+          OH: makeDrum(false, 0.42, 0.4, drum([2, 10, 18, 26]))
+        },
+        bass: makeBass({
+          wave: 'square',
+          cutoff: 0.28,
+          resonance: 0.55,
+          decay: 0.2,
+          envMod: 0.6,
+          steps: bass([
+            [0, 0, 'a'], [1, 12], [3, 0, 'a'], [5, 7, 's'], [6, 0, 'a'], [7, 12],
+            [10, 0, 'a'], [11, 7, 's'], [12, 0, 'a'], [14, 12, 's'], [15, 0],
+            [16, 0, 'a'], [17, 12], [19, 0, 'a'], [21, 7, 's'], [22, 0, 'a'], [23, 12],
+            [26, 0, 'a'], [27, 7, 's'], [28, 0, 'a'], [30, 12, 's'], [31, 7]
+          ])
+        }),
+        fx: { drive: 0.26, delayMix: 0.16, delayFeedback: 0.3, delayTime: 0.352, reverbMix: 0.14 },
+        master: 0.8
+      }
+    },
+
+    garage130: {
+      label: 'GARAGE 130',
+      pattern: {
+        name: 'Garage 130',
+        bpm: 130,
+        swing: 34,
+        length: 16,
+        root: 36,
+        tracks: {
+          BD: makeDrum(false, 0.95, 0.54, drum([0, 6, 10, 16, 22, 26, 30])),
+          SD: makeDrum(false, 0.82, 0.5, drum([4, 12, 20, 28])),
+          CP: makeDrum(false, 0.5, 0.55, drum([4, 12, 20, 28])),
+          LT: makeDrum(false, 0.62, 0.55, drum([7, 15, 23, 31])),
+          CH: makeDrum(false, 0.38, 0.42, drum([0, 1, 3, 4, 6, 8, 9, 11, 12, 13, 15, 16, 17, 19, 20, 22, 24, 25, 27, 28, 29, 31])),
+          OH: makeDrum(false, 0.42, 0.36, drum([2, 5, 10, 14, 18, 21, 26, 30]))
+        },
+        bass: makeBass({
+          wave: 'sawtooth',
+          cutoff: 0.26,
+          resonance: 0.52,
+          decay: 0.15,
+          envMod: 0.6,
+          steps: bass([
+            [0, 0, 'a'], [2, 12], [3, 0, 's'], [6, 0, 'a'], [8, 7, 's'], [10, 0, 'a'], [12, 12, 's'], [14, 7], [15, 0],
+            [16, 0, 'a'], [18, 12], [19, 0, 's'], [22, 0, 'a'], [24, 7, 's'], [26, 0, 'a'], [28, 12, 's'], [30, 7], [31, 0]
+          ])
+        }),
+        fx: { drive: 0.18, delayMix: 0.22, delayFeedback: 0.34, delayTime: 0.346, reverbMix: 0.22 },
+        master: 0.8
+      }
+    },
+
+    dnb174: {
+      label: 'DNB 174',
+      pattern: {
+        name: 'DnB 174',
+        bpm: 174,
+        swing: 0,
+        length: 16,
+        root: 36,
+        tracks: {
+          BD: makeDrum(false, 0.95, 0.62, drum([0, 10, 16, 22, 26])),
+          SD: makeDrum(false, 0.9, 0.55, drum([4, 12, 15, 20, 28, 31])),
+          CP: makeDrum(false, 0.48, 0.55, drum([4, 12, 20, 28])),
+          LT: makeDrum(false, 0.7, 0.58, drum([14, 30])),
+          CH: makeDrum(false, 0.4, 0.3, drum([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31])),
+          OH: makeDrum(false, 0.38, 0.34, drum([2, 6, 10, 14, 18, 22, 26, 30]))
+        },
+        bass: makeBass({
+          wave: 'sawtooth',
+          cutoff: 0.2,
+          resonance: 0.42,
+          decay: 0.14,
+          envMod: 0.55,
+          steps: bass([
+            [0, 0, 'a'], [2, 0], [3, 12, 's'], [4, 0, 'a'], [6, 7, 's'], [7, 0],
+            [8, 0, 'a'], [9, 0], [10, 0, 'a'], [11, 12, 's'], [12, 0, 'a'], [14, 7, 's'], [15, 0],
+            [16, 0, 'a'], [18, 7, 's'], [19, 0], [20, 0, 'a'], [22, 12, 's'], [23, 0],
+            [24, 0, 'a'], [26, 7, 's'], [28, 0, 'a'], [29, 3], [30, 12, 's'], [31, 10]
+          ])
+        }),
+        fx: { drive: 0.35, delayMix: 0.12, delayFeedback: 0.22, delayTime: 0.259, reverbMix: 0.12 },
+        master: 0.8
+      }
     }
   };
 
