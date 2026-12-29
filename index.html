@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pocket-bit">
+  <meta name="description" content="Pocket-bit — T-8 스타일 웹 리듬 컴포저. Web Audio API 실시간 신스 합성으로 PC와 휴대폰에서 바로 연주하는 포켓 비트 머신.">
+  <title>Pocket-bit — T-8 Style Web Rhythm Composer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ================= Top bar: brand / transport / master ================= -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">POCKET<span class="dot">·</span>BIT</div>
+          <div class="brand-sub">T-8 STYLE WEB RHYTHM COMPOSER</div>
+        </div>
+
+        <div class="transport">
+          <button id="playBtn" class="play-btn" type="button" aria-pressed="false" aria-label="Play">
+            <span class="play-icon" id="playIcon" aria-hidden="true">▶</span>
+            <span id="playLabel">PLAY</span>
+          </button>
+
+          <div class="lcd" id="lcd" aria-live="off">
+            <svg id="bpmDisplay" class="seg-display" viewBox="0 0 118 60" role="img" aria-label="BPM 125"></svg>
+            <div class="lcd-foot">
+              <span class="lcd-tag">BPM</span>
+              <span class="lcd-step" id="lcdStep">STEP --</span>
+            </div>
+          </div>
+
+          <div class="bpm-slider-wrap">
+            <label for="bpmRange" class="sr-only">BPM</label>
+            <input id="bpmRange" class="range" type="range" min="60" max="200" step="1" value="125" aria-label="BPM">
+            <div class="range-scale"><span>60</span><span>BPM</span><span>200</span></div>
+          </div>
+        </div>
+
+        <div class="master-slot" id="masterKnob"></div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- ================= Preset / pattern toolbar ================= -->
+      <section class="panel preset-bar" aria-label="Pattern controls">
+        <div class="preset-group">
+          <span class="section-label">PRESET</span>
+          <div class="preset-buttons" id="presetButtons"></div>
+        </div>
+        <div class="tool-group">
+          <button id="lengthBtn" class="chip-btn" type="button" aria-pressed="false">16 STEPS</button>
+          <div class="swing-wrap">
+            <label for="swingRange" class="mini-label">SWING <b id="swingVal">0%</b></label>
+            <input id="swingRange" class="range" type="range" min="0" max="60" step="1" value="0">
+          </div>
+          <button id="clearAllBtn" class="chip-btn danger" type="button">CLEAR ALL</button>
+          <button id="exportBtn" class="chip-btn" type="button">EXPORT</button>
+          <button id="importBtn" class="chip-btn" type="button">IMPORT</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+      </section>
+
+      <!-- ================= Master FX ================= -->
+      <section class="panel fx-panel" aria-label="Master effects">
+        <div class="section-label">MASTER FX</div>
+        <div class="fx-knobs" id="fxKnobs"></div>
+      </section>
+
+      <!-- ================= Drum tracks (built by app.js) ================= -->
+      <section class="tracks" id="drumTracks" aria-label="Drum tracks"></section>
+
+      <!-- ================= Bass track (TB-303 style) ================= -->
+      <section class="panel bass-card" id="bassCard" aria-label="Bass track">
+        <div class="bass-top">
+          <div class="track-head">
+            <div class="track-id"><span class="track-name">BASS</span><small>TB-303 STYLE</small></div>
+            <button id="bassMuteBtn" class="mute-btn" type="button" aria-pressed="false">MUTE</button>
+            <button id="bassClrBtn" class="chip-mini" type="button" title="베이스 스텝 모두 지우기">CLR</button>
+          </div>
+          <div class="wave-toggle" role="group" aria-label="Bass waveform">
+            <button id="waveSaw" class="wave-btn active" type="button" data-wave="sawtooth" aria-pressed="true">SAW</button>
+            <button id="waveSquare" class="wave-btn" type="button" data-wave="square" aria-pressed="false">SQR</button>
+          </div>
+          <div class="knob-row" id="bassKnobs"></div>
+        </div>
+
+        <div class="bass-rows">
+          <div class="bass-row">
+            <div class="bass-row-head">
+              <span class="row-label">NOTE</span>
+              <span class="row-hint">스텝을 탭해 선택 → 아래 건반으로 음정 입력</span>
+            </div>
+            <div class="step-grid bass-grid grid-32" id="bassGrid"></div>
+          </div>
+          <div class="bass-row">
+            <div class="bass-row-head"><span class="row-label">ACCENT</span></div>
+            <div class="step-grid toggle-grid grid-32" id="accentGrid"></div>
+          </div>
+          <div class="bass-row">
+            <div class="bass-row-head"><span class="row-label">SLIDE</span></div>
+            <div class="step-grid toggle-grid grid-32" id="slideGrid"></div>
+          </div>
+
+          <div class="note-editor" id="noteEditor">
+            <div class="ne-head">
+              <div class="ne-info">
+                <span class="ne-step">STEP <b id="neStep">--</b></span>
+                <span class="ne-note" id="neNote">스텝을 선택하세요</span>
+              </div>
+              <span class="ne-oct" id="neOct">OCT 2</span>
+              <button id="neRest" class="ne-rest" type="button" disabled>REST</button>
+            </div>
+            <div class="ne-keys" id="neKeys" role="group" aria-label="Note keys"></div>
+            <div class="ne-bottom">
+              <button id="neOctDown" class="ne-btn" type="button">OCT −</button>
+              <button id="neOctUp" class="ne-btn" type="button">OCT +</button>
+              <button id="neAcc" class="ne-btn toggle-btn" type="button" aria-pressed="false" disabled>ACCENT</button>
+              <button id="neSlide" class="ne-btn toggle-btn" type="button" aria-pressed="false" disabled>SLIDE</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>POCKET-BIT · 100% WEB AUDIO API · NO SAMPLES · NO CDN</span>
+      <span class="footer-keys">SPACE: PLAY / STOP · 노브 드래그 · 더블클릭 초기화</span>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="audio.js" defer></script>
+  <script src="sequencer.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
