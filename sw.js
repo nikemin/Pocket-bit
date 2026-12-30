@@ -5,7 +5,7 @@
  * ========================================================================== */
 'use strict';
 
-var CACHE_VERSION = 'pocket-bit-v5';
+var CACHE_VERSION = 'pocket-bit-v6';
 var APP_SHELL = [
   './',
   './index.html',

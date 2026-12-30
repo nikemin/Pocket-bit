@@ -17,6 +17,13 @@
 
   var STEPS = 32;
   var STORAGE_KEY = 'pocket-bit.pattern.v1';
+  var THEME_KEY = 'pocket-bit.theme.v1';
+  var THEMES = {
+    orange: 'Orange (Classic)',
+    blue: 'Cobalt Blue',
+    green: 'AIRA Green',
+    purple: 'Synth Purple'
+  };
 
   var TRACK_META = {
     BD: { name: 'BD', sub: 'KICK', toneLabel: 'TUNE', level: 0.95 },
@@ -789,7 +796,7 @@
       'drumTracks', 'bassCard', 'bassMuteBtn', 'bassClrBtn', 'waveSaw', 'waveSquare',
       'bassKnobs', 'bassGrid', 'accentGrid', 'slideGrid',
       'neStep', 'neNote', 'neOct', 'neRest', 'neKeys', 'neOctDown', 'neOctUp', 'neAcc', 'neSlide',
-      'toast'
+      'themePicker', 'toast'
     ];
     var els = {};
     ids.forEach(function (id) { els[id] = document.getElementById(id); });
@@ -1753,10 +1760,53 @@
   }
 
   /* ------------------------------------------------------------------------ */
+  /* Color themes (Orange / Cobalt Blue / AIRA Green / Synth Purple)          */
+  /* ------------------------------------------------------------------------ */
+  function applyTheme(themeKey, persist) {
+    var key = (themeKey && THEMES[themeKey]) ? themeKey : 'orange';
+    if (key === 'orange') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', key);
+    }
+    var picker = state.els.themePicker;
+    if (picker) {
+      var dots = picker.querySelectorAll('.theme-dot');
+      for (var i = 0; i < dots.length; i++) {
+        var on = dots[i].dataset.theme === key;
+        dots[i].classList.toggle('active', on);
+        dots[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, key); } catch (err) { /* noop */ }
+      showToast('Theme: ' + THEMES[key]);
+    }
+  }
+
+  function initTheme() {
+    var saved = 'orange';
+    try {
+      var stored = localStorage.getItem(THEME_KEY);
+      if (stored && THEMES[stored]) saved = stored;
+    } catch (err) { /* noop */ }
+    applyTheme(saved, false);
+
+    var picker = state.els.themePicker;
+    if (!picker) return;
+    picker.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.theme-dot') : null;
+      if (!btn || !btn.dataset.theme) return;
+      applyTheme(btn.dataset.theme, true);
+    });
+  }
+
+  /* ------------------------------------------------------------------------ */
   /* Init                                                                     */
   /* ------------------------------------------------------------------------ */
   function init() {
     cacheEls();
+    initTheme();
 
     var restored = readStorage();
     if (restored && restored.pattern) {
