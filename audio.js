@@ -59,12 +59,35 @@
     this.fx = { drive: 0.15, delayMix: 0.18, delayFeedback: 0.3, delayTime: 0.36, reverbMix: 0.16, sidechain: 0 };
 
     this._ohVoices = [];
+    this._bassVoice = null;
+    this._lastDrive = null;
+    this._isOffline = false;
+    this.sidechainGains = [];
 
     if (this.ctx) {
+      this._isOffline = this._detectOffline(this.ctx);
       this._build();
       this.ready = true;
     }
   }
+
+  AudioEngine.prototype._detectOffline = function (ctx) {
+    if (!ctx) return false;
+    if (typeof global.OfflineAudioContext === 'function' && ctx instanceof global.OfflineAudioContext) return true;
+    if (typeof global.webkitOfflineAudioContext === 'function' && ctx instanceof global.webkitOfflineAudioContext) return true;
+    return typeof ctx.startRendering === 'function';
+  };
+
+  /* Apply an AudioParam immediately on OfflineAudioContext at t=0 so WAV
+     exports do not fade in or pitch-bend on step 1; smooth in real-time. */
+  AudioEngine.prototype._setParam = function (param, value, tau) {
+    var now = this.ctx.currentTime;
+    if (this._isOffline && now === 0) {
+      param.setValueAtTime(value, 0);
+    } else {
+      param.setTargetAtTime(value, now, tau);
+    }
+  };
 
   /* Lazily create the AudioContext (must be called from a user gesture the
      first time — iOS/Android autoplay policies) and resume if suspended. */
@@ -181,23 +204,27 @@
     this.delayTone.connect(this.delayFeedback);
     this.delayFeedback.connect(this.delay);
 
-    /* ----- sidechain bus: BD-triggered ducking for BASS / OH --------------- */
-    this.sidechainGain = ctx.createGain();
-    this.sidechainGain.gain.value = 1;
-    this.sidechainGain.connect(this.masterIn);
-
-    /* ----- per-track output gains + fixed FX sends ------------------------- */
+    /* ----- per-track output gains + isolated sidechain + fixed FX sends ---- */
     this.trackGains = {};
+    this.sidechainGains = [];
     for (i = 0; i < ALL_TRACKS.length; i++) {
       var name = ALL_TRACKS[i];
       var g = ctx.createGain();
       g.gain.value = this.mutes[name] ? 0 : this.levels[name];
-      var pumped = SIDECHAIN_TRACKS.indexOf(name) >= 0;
-      if (pumped) g.connect(this.sidechainGain);
-      else g.connect(this.masterIn);
       this.trackGains[name] = g;
-      /* FX sends tap after the sidechain gain so the ducked signal feeds them. */
-      var sendTap = pumped ? this.sidechainGain : g;
+
+      var sendTap = g;
+      if (SIDECHAIN_TRACKS.indexOf(name) >= 0) {
+        /* Dedicated sidechain gain per pumped track so FX sends stay isolated. */
+        var sc = ctx.createGain();
+        sc.gain.value = 1;
+        g.connect(sc);
+        sc.connect(this.masterIn);
+        this.sidechainGains.push(sc);
+        sendTap = sc;
+      } else {
+        g.connect(this.masterIn);
+      }
 
       var s = SEND_DEFAULTS[name];
       if (s.rev > 0) {
@@ -214,6 +241,7 @@
       }
     }
 
+    this._lastDrive = null;
     this.setFx(this.fx);
   };
 
@@ -239,34 +267,36 @@
       }
     }
     if (!this.ctx) return;
-    var now = this.ctx.currentTime;
     var drive = clamp(Number(this.fx.drive) || 0, 0, 1);
-    this.shaper.curve = this._makeDriveCurve(drive);
-    this.drivePre.gain.setTargetAtTime(1 + drive * 4.0, now, 0.02);
-    this.drivePost.gain.setTargetAtTime(1 / (1 + drive * 1.3), now, 0.02);
+    if (drive !== this._lastDrive) {
+      this.shaper.curve = this._makeDriveCurve(drive);
+      this._lastDrive = drive;
+    }
+    this._setParam(this.drivePre.gain, 1 + drive * 4.0, 0.02);
+    this._setParam(this.drivePost.gain, 1 / (1 + drive * 1.3), 0.02);
 
-    this.delayWet.gain.setTargetAtTime(clamp(Number(this.fx.delayMix) || 0, 0, 1) * 1.5, now, 0.02);
-    this.delayFeedback.gain.setTargetAtTime(clamp(Number(this.fx.delayFeedback) || 0, 0, 0.9) * 0.85, now, 0.02);
-    this.delay.delayTime.setTargetAtTime(clamp(Number(this.fx.delayTime) || 0.3, 0.02, 1.4), now, 0.03);
+    this._setParam(this.delayWet.gain, clamp(Number(this.fx.delayMix) || 0, 0, 1) * 1.5, 0.02);
+    this._setParam(this.delayFeedback.gain, clamp(Number(this.fx.delayFeedback) || 0, 0, 0.9) * 0.85, 0.02);
+    this._setParam(this.delay.delayTime, clamp(Number(this.fx.delayTime) || 0.3, 0.02, 1.4), 0.03);
     /* Web Audio normalizes the noise impulse response (ConvolverNode.normalize = true),
        which makes the raw wet path very quiet — scale up so the REVERB knob has usable range. */
-    this.reverbWet.gain.setTargetAtTime(clamp(Number(this.fx.reverbMix) || 0, 0, 1) * 6.0, now, 0.02);
+    this._setParam(this.reverbWet.gain, clamp(Number(this.fx.reverbMix) || 0, 0, 1) * 6.0, 0.02);
   };
 
   AudioEngine.prototype.setMasterVolume = function (v) {
     this.masterVolume = clamp(v, 0, 1);
-    if (this.ctx) this.masterGain.gain.setTargetAtTime(this.masterVolume, this.ctx.currentTime, 0.02);
+    if (this.ctx) this._setParam(this.masterGain.gain, this.masterVolume, 0.02);
   };
 
   AudioEngine.prototype.setBpm = function (v) {
     this.bpm = clamp(Number(v) || 125, 30, 300);
   };
 
-  /* Sidechain pumping: on every BD hit, duck the sidechain bus (BASS/OH) to
+  /* Sidechain pumping: on every BD hit, duck each sidechain track (BASS/OH) to
      1 - amount*0.92 and release with a BPM-proportional envelope
      (hold 0.08 beat, ~95% recovered after 0.42 beat). */
   AudioEngine.prototype._pumpSidechain = function (t) {
-    if (!this.sidechainGain || !this.ctx) return;
+    if (!this.sidechainGains.length || !this.ctx) return;
     var amt = clamp(Number(this.fx.sidechain) || 0, 0, 1);
     if (amt <= 0.001) return;
     var beat = 60 / clamp(Number(this.bpm) || 125, 30, 300);
@@ -274,22 +304,24 @@
     var attack = Math.min(0.006, beat * 0.02);
     var hold = beat * 0.08;
     var tau = (beat * 0.42) / 3;     // one time constant = 0.14 beat
-    var g = this.sidechainGain.gain;
     var when = Math.max(t, this.ctx.currentTime);
-    if (typeof g.cancelAndHoldAtTime === 'function') {
-      g.cancelAndHoldAtTime(when);
-      g.linearRampToValueAtTime(depth, when + attack);
-      g.setTargetAtTime(1, when + attack + hold, tau);
-    } else {
-      g.setValueAtTime(depth, when);
-      g.setTargetAtTime(1, when + hold, tau);
+    for (var i = 0; i < this.sidechainGains.length; i++) {
+      var g = this.sidechainGains[i].gain;
+      if (typeof g.cancelAndHoldAtTime === 'function') {
+        g.cancelAndHoldAtTime(when);
+        g.linearRampToValueAtTime(depth, when + attack);
+        g.setTargetAtTime(1, when + attack + hold, tau);
+      } else {
+        g.setValueAtTime(depth, when);
+        g.setTargetAtTime(1, when + hold, tau);
+      }
     }
   };
 
   AudioEngine.prototype._applyTrackGain = function (name) {
     if (!this.ctx || !this.trackGains[name]) return;
     var target = this.mutes[name] ? 0 : this.levels[name];
-    this.trackGains[name].gain.setTargetAtTime(target, this.ctx.currentTime, 0.012);
+    this._setParam(this.trackGains[name].gain, target, 0.012);
   };
 
   AudioEngine.prototype.setTrackLevel = function (name, v) {
@@ -539,8 +571,13 @@
     for (var i = 0; i < this._ohVoices.length; i++) {
       var v = this._ohVoices[i];
       if (v.end > killAt) {
-        v.gain.gain.cancelScheduledValues(killAt);
-        v.gain.gain.setTargetAtTime(0.0001, killAt, 0.012);
+        var g = v.gain.gain;
+        if (typeof g.cancelAndHoldAtTime === 'function') {
+          g.cancelAndHoldAtTime(killAt);
+        } else {
+          g.cancelScheduledValues(killAt);
+        }
+        g.setTargetAtTime(0.0001, killAt, 0.012);
       }
     }
     this._ohVoices = [];
@@ -561,6 +598,18 @@
     var gateDur = Math.max(0.05, o.gateDur || 0.18);
     var freq = midiToFreq(midi);
     var out = this.trackGains.BASS;
+
+    /* Mono voice choke: fade out any overlapping previous bass note at t. */
+    var prev = this._bassVoice;
+    if (prev && prev.end > t) {
+      var pg = prev.amp.gain;
+      if (typeof pg.cancelAndHoldAtTime === 'function') {
+        pg.cancelAndHoldAtTime(t);
+      } else {
+        pg.cancelScheduledValues(t);
+      }
+      pg.setTargetAtTime(0.0001, t, 0.005);
+    }
 
     var osc = ctx.createOscillator();
     osc.type = p.wave === 'square' ? 'square' : 'sawtooth';
@@ -598,6 +647,7 @@
     amp.connect(out);
     osc.start(t);
     osc.stop(gateEnd + 0.12);
+    this._bassVoice = { amp: amp, end: gateEnd + 0.12 };
   };
 
   /* ------------------------------------------------------------------------ */

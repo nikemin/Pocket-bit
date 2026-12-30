@@ -1,11 +1,11 @@
 /* ==========================================================================
  * Pocket-bit — sw.js
- * Offline cache for the app shell (cache-first, network fallback).
- * Bump CACHE_VERSION when shipping updated assets.
+ * Offline cache for the app shell (stale-while-revalidate, offline fallback).
+ * Bump CACHE_VERSION when shipping breaking asset changes.
  * ========================================================================== */
 'use strict';
 
-var CACHE_VERSION = 'pocket-bit-v3';
+var CACHE_VERSION = 'pocket-bit-v5';
 var APP_SHELL = [
   './',
   './index.html',
@@ -50,14 +50,23 @@ self.addEventListener('fetch', function (event) {
 
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (cached) {
-      if (cached) return cached;
-      return fetch(req).then(function (resp) {
+      var networkPromise = fetch(req).then(function (resp) {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           var copy = resp.clone();
           caches.open(CACHE_VERSION).then(function (cache) { cache.put(req, copy); });
         }
         return resp;
       }).catch(function () {
+        return null;
+      });
+
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+
+      return networkPromise.then(function (resp) {
+        if (resp) return resp;
         /* Offline navigation: fall back to the cached shell. */
         if (req.mode === 'navigate') {
           return caches.match('./index.html').then(function (page) {

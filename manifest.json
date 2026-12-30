@@ -1,8 +1,8 @@
 {
   "name": "Pocket-bit — T-8 Style Web Rhythm Composer",
   "short_name": "Pocket-bit",
-  "description": "Web Audio API 실시간 신스 합성 기반 T-8 스타일 포켓 리듬 컴포저. 샘플·CDN 없이 PC와 휴대폰 브라우저에서 바로 연주합니다.",
-  "lang": "ko",
+  "description": "T-8 style pocket rhythm composer powered by pure Web Audio API real-time synthesis. Play instantly on desktop or mobile with zero samples and zero dependencies.",
+  "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

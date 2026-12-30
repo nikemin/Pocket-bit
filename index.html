@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pocket-bit">
-  <meta name="description" content="Pocket-bit — T-8 스타일 웹 리듬 컴포저. Web Audio API 실시간 신스 합성으로 PC와 휴대폰에서 바로 연주하는 포켓 비트 머신.">
+  <meta name="description" content="Pocket-bit — T-8 style web rhythm composer. Play drums and TB-303 bass on desktop and mobile using pure Web Audio API real-time synthesis.">
   <title>Pocket-bit — T-8 Style Web Rhythm Composer</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -59,7 +59,7 @@
         </div>
         <div class="tool-group">
           <button id="lengthBtn" class="chip-btn" type="button" aria-pressed="false">16 STEPS</button>
-          <button id="subBtn" class="chip-btn" type="button" aria-pressed="false" title="SUB 편집 모드: 드럼 스텝을 탭해 ×2/×3/×4 연타 설정 (PC는 Shift+클릭도 가능)">SUB</button>
+          <button id="subBtn" class="chip-btn" type="button" aria-pressed="false" title="SUB edit mode: tap drum steps to cycle ×2/×3/×4 rolls (or Shift+Click on desktop)">SUB</button>
           <div class="swing-wrap">
             <label for="swingRange" class="mini-label">SWING <b id="swingVal">0%</b></label>
             <input id="swingRange" class="range" type="range" min="0" max="60" step="1" value="0">
@@ -67,7 +67,7 @@
           <button id="clearAllBtn" class="chip-btn danger" type="button">CLEAR ALL</button>
           <button id="exportBtn" class="chip-btn" type="button">EXPORT</button>
           <button id="importBtn" class="chip-btn" type="button">IMPORT</button>
-          <button id="wavBtn" class="chip-btn" type="button" title="현재 패턴을 16-bit PCM WAV 파일로 저장">WAV</button>
+          <button id="wavBtn" class="chip-btn" type="button" title="Export current pattern as a 16-bit PCM WAV file">WAV</button>
           <input id="importFile" type="file" accept="application/json,.json" hidden>
         </div>
       </section>
@@ -87,7 +87,7 @@
           <div class="track-head">
             <div class="track-id"><span class="track-name">BASS</span><small>TB-303 STYLE</small></div>
             <button id="bassMuteBtn" class="mute-btn" type="button" aria-pressed="false">MUTE</button>
-            <button id="bassClrBtn" class="chip-mini" type="button" title="베이스 스텝 모두 지우기">CLR</button>
+            <button id="bassClrBtn" class="chip-mini" type="button" title="Clear all bass steps">CLR</button>
           </div>
           <div class="wave-toggle" role="group" aria-label="Bass waveform">
             <button id="waveSaw" class="wave-btn active" type="button" data-wave="sawtooth" aria-pressed="true">SAW</button>
@@ -100,7 +100,7 @@
           <div class="bass-row">
             <div class="bass-row-head">
               <span class="row-label">NOTE</span>
-              <span class="row-hint">스텝을 탭해 선택 → 아래 건반으로 음정 입력</span>
+              <span class="row-hint">Tap a step to select → enter pitch on the keys below</span>
             </div>
             <div class="step-grid bass-grid grid-32" id="bassGrid"></div>
           </div>
@@ -117,7 +117,7 @@
             <div class="ne-head">
               <div class="ne-info">
                 <span class="ne-step">STEP <b id="neStep">--</b></span>
-                <span class="ne-note" id="neNote">스텝을 선택하세요</span>
+                <span class="ne-note" id="neNote">Select a step</span>
               </div>
               <span class="ne-oct" id="neOct">OCT 2</span>
               <button id="neRest" class="ne-rest" type="button" disabled>REST</button>
@@ -136,7 +136,7 @@
 
     <footer class="footer">
       <span>POCKET-BIT · 100% WEB AUDIO API · NO SAMPLES · NO CDN</span>
-      <span class="footer-keys">SPACE: PLAY / STOP · 노브 드래그 · 더블클릭 초기화 · SHIFT+스텝: 연타(SUB)</span>
+      <span class="footer-keys">SPACE: PLAY / STOP · DRAG KNOBS · DOUBLE-CLICK RESET · SHIFT+STEP: SUB ROLL</span>
     </footer>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

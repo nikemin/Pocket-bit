@@ -322,6 +322,12 @@ input.range {
   background: rgba(249, 115, 22, 0.14);
 }
 .chip-btn.danger:hover { color: #fca5a5; border-color: #7f1d1d; }
+.chip-btn.danger.confirming {
+  color: #fff;
+  border-color: #ef4444;
+  background: #7f1d1d;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+}
 .chip-btn:disabled { opacity: 0.45; cursor: default; }
 .chip-btn.busy { color: var(--orange-hi); border-color: var(--orange); }
 
@@ -897,7 +903,7 @@ input.range {
   .step-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
   .step-grid.grid-32 { row-gap: 5px; }
   .step { height: 30px; font-size: 9px; }
-  .step.tog { height: 18px; }
+  .step.tog { height: 24px; }
   .bass-step { font-size: 9px; }
   .step.beat-start::after { font-size: 7.5px; }
   .ne-key { height: 38px; font-size: 10px; }

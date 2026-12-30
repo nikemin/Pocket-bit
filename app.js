@@ -559,15 +559,17 @@
 
   var saveTimer = null;
   var toastTimer = null;
+  var clearConfirmTimer = null;
+  var clearArmed = false;
 
   /* Knob definitions */
   var FX_DEFS = [
-    { key: 'drive', label: 'DRIVE', min: 0, max: 1, step: 0.01, fmt: pct },
-    { key: 'delayMix', label: 'DELAY', min: 0, max: 1, step: 0.01, fmt: pct },
-    { key: 'delayFeedback', label: 'FEEDBACK', min: 0, max: 0.9, step: 0.01, fmt: pct },
-    { key: 'delayTime', label: 'TIME', min: 0.05, max: 0.8, step: 0.005, fmt: ms },
-    { key: 'reverbMix', label: 'REVERB', min: 0, max: 1, step: 0.01, fmt: pct },
-    { key: 'sidechain', label: 'SIDECHAIN', min: 0, max: 1, step: 0.01, fmt: pct }
+    { key: 'drive', label: 'DRIVE', min: 0, max: 1, step: 0.01, def: 0.16, fmt: pct },
+    { key: 'delayMix', label: 'DELAY', min: 0, max: 1, step: 0.01, def: 0.18, fmt: pct },
+    { key: 'delayFeedback', label: 'FEEDBACK', min: 0, max: 0.9, step: 0.01, def: 0.3, fmt: pct },
+    { key: 'delayTime', label: 'TIME', min: 0.05, max: 0.8, step: 0.005, def: 0.36, fmt: ms },
+    { key: 'reverbMix', label: 'REVERB', min: 0, max: 1, step: 0.01, def: 0.16, fmt: pct },
+    { key: 'sidechain', label: 'SIDECHAIN', min: 0, max: 1, step: 0.01, def: 0, fmt: pct }
   ];
 
   var BASS_KNOB_DEFS = [
@@ -807,7 +809,7 @@
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () {
         loadPattern(clone(PRESETS[key].pattern), key);
-        showToast(PRESETS[key].pattern.name + ' 프리셋 불러옴');
+        showToast('Loaded preset: ' + PRESETS[key].pattern.name);
       });
       host.appendChild(b);
       state.presetBtns[key] = b;
@@ -834,6 +836,7 @@
         label: d.label,
         min: d.min, max: d.max, step: d.step,
         value: p.fx[d.key],
+        defaultValue: d.def,
         format: d.fmt,
         onInput: function (v) {
           state.pattern.fx[d.key] = v;
@@ -850,6 +853,7 @@
         label: d.label,
         min: d.min, max: d.max, step: d.step,
         value: p.bass[d.key],
+        defaultValue: BASS_DEFAULTS[d.key],
         format: d.fmt,
         onInput: function (v) {
           state.pattern.bass[d.key] = v;
@@ -898,7 +902,7 @@
       head.innerHTML =
         '<div class="track-id"><span class="track-name">' + meta.name + '</span><small>' + meta.sub + '</small></div>' +
         '<button class="mute-btn" type="button" aria-pressed="false">MUTE</button>' +
-        '<button class="chip-mini clr-btn" type="button" title="' + meta.name + ' 스텝 모두 지우기">CLR</button>';
+        '<button class="chip-mini clr-btn" type="button" title="Clear all ' + meta.name + ' steps">CLR</button>';
       ctl.appendChild(head);
 
       var knobs = document.createElement('div');
@@ -1024,9 +1028,7 @@
     updateBpmDisplay(p.bpm);
     state.els.swingRange.value = String(p.swing);
     state.els.swingVal.textContent = p.swing + '%';
-    state.els.lengthBtn.textContent = p.length === 32 ? '32 STEPS (A/B)' : '16 STEPS';
-    state.els.lengthBtn.setAttribute('aria-pressed', p.length === 32 ? 'true' : 'false');
-    state.els.lengthBtn.classList.toggle('active', p.length === 32);
+    renderLengthBtn();
 
     /* Master & FX knobs */
     state.knobs.master.set(p.master);
@@ -1038,10 +1040,7 @@
     BASS_KNOB_DEFS.forEach(function (d) {
       state.knobs['bass.' + d.key].set(p.bass[d.key]);
     });
-    state.els.waveSaw.classList.toggle('active', p.bass.wave !== 'square');
-    state.els.waveSquare.classList.toggle('active', p.bass.wave === 'square');
-    state.els.waveSaw.setAttribute('aria-pressed', p.bass.wave !== 'square' ? 'true' : 'false');
-    state.els.waveSquare.setAttribute('aria-pressed', p.bass.wave === 'square' ? 'true' : 'false');
+    renderBassWave();
     state.els.bassMuteBtn.classList.toggle('active', p.bass.muted);
     state.els.bassMuteBtn.setAttribute('aria-pressed', p.bass.muted ? 'true' : 'false');
     state.els.bassCard.classList.toggle('muted', p.bass.muted);
@@ -1056,6 +1055,21 @@
     updatePresetActive();
     syncSubModeUI();
     refreshPlayheadClasses();
+  }
+
+  function renderLengthBtn() {
+    var is32 = state.pattern.length === 32;
+    state.els.lengthBtn.textContent = is32 ? '32 STEPS (A/B)' : '16 STEPS';
+    state.els.lengthBtn.setAttribute('aria-pressed', is32 ? 'true' : 'false');
+    state.els.lengthBtn.classList.toggle('active', is32);
+  }
+
+  function renderBassWave() {
+    var isSquare = state.pattern.bass.wave === 'square';
+    state.els.waveSaw.classList.toggle('active', !isSquare);
+    state.els.waveSquare.classList.toggle('active', isSquare);
+    state.els.waveSaw.setAttribute('aria-pressed', !isSquare ? 'true' : 'false');
+    state.els.waveSquare.setAttribute('aria-pressed', isSquare ? 'true' : 'false');
   }
 
   function syncSubModeUI() {
@@ -1123,7 +1137,7 @@
 
     if (step === null) {
       els.neStep.textContent = '--';
-      els.neNote.textContent = '스텝을 선택하세요';
+      els.neNote.textContent = 'Select a step';
       els.neOct.textContent = 'OCT ' + state.editorOctave;
       els.neRest.disabled = true;
       els.neAcc.disabled = true;
@@ -1177,6 +1191,17 @@
     });
   }
 
+  function setStepPlaying(step, on) {
+    if (step < 0 || step >= STEPS) return;
+    for (var i = 0; i < DRUM_TRACKS.length; i++) {
+      var ui = state.drumUI[DRUM_TRACKS[i]];
+      if (ui && ui.buttons[step]) ui.buttons[step].classList.toggle('playing', on);
+    }
+    if (state.bassUI.noteButtons[step]) state.bassUI.noteButtons[step].classList.toggle('playing', on);
+    if (state.bassUI.accButtons[step]) state.bassUI.accButtons[step].classList.toggle('playing', on);
+    if (state.bassUI.sldButtons[step]) state.bassUI.sldButtons[step].classList.toggle('playing', on);
+  }
+
   function refreshPlayheadClasses() {
     var step = state.playing ? state.currentStep : -1;
     DRUM_TRACKS.forEach(function (name) {
@@ -1188,26 +1213,20 @@
   }
 
   function updateStepHighlight(step) {
-    state.currentStep = step;
-    DRUM_TRACKS.forEach(function (name) {
-      state.drumUI[name].buttons.forEach(function (b, i) { b.classList.toggle('playing', i === step); });
-    });
-    state.bassUI.noteButtons.forEach(function (b, i) { b.classList.toggle('playing', i === step); });
-    state.bassUI.accButtons.forEach(function (b, i) { b.classList.toggle('playing', i === step); });
-    state.bassUI.sldButtons.forEach(function (b, i) { b.classList.toggle('playing', i === step); });
+    var prev = state.currentStep;
+    if (prev !== step) {
+      if (prev >= 0) setStepPlaying(prev, false);
+      setStepPlaying(step, true);
+      state.currentStep = step;
+    }
     var p = state.pattern;
     var ab = p.length === 32 ? (step < 16 ? 'A' : 'B') : 'A';
     state.els.lcdStep.textContent = 'STEP ' + String(step + 1).padStart(2, '0') + ' · ' + ab;
   }
 
   function clearStepHighlight() {
+    if (state.currentStep >= 0) setStepPlaying(state.currentStep, false);
     state.currentStep = -1;
-    DRUM_TRACKS.forEach(function (name) {
-      state.drumUI[name].buttons.forEach(function (b) { b.classList.remove('playing'); });
-    });
-    state.bassUI.noteButtons.forEach(function (b) { b.classList.remove('playing'); });
-    state.bassUI.accButtons.forEach(function (b) { b.classList.remove('playing'); });
-    state.bassUI.sldButtons.forEach(function (b) { b.classList.remove('playing'); });
     state.els.lcdStep.textContent = 'STEP --';
   }
 
@@ -1239,6 +1258,7 @@
   }
 
   function loadPattern(raw, presetKey) {
+    disarmClearAll();
     state.pattern = normalizePattern(raw);
     state.presetKey = presetKey || null;
     state.selectedBassStep = null;
@@ -1286,44 +1306,71 @@
     renderDrumTrack(name);
     if (tr.steps[step] && !tr.muted) previewDrumSub(name, next);
     var meta = TRACK_META[name];
-    showToast(meta.name + ' ' + (step + 1) + '번 스텝 ' + (next > 1 ? '×' + next + ' 연타' : '일반 1타'));
+    showToast(meta.name + ' step ' + (step + 1) + ': ' + (next > 1 ? '×' + next + ' roll' : 'normal hit'));
   }
 
   function toggleSubMode() {
     state.subMode = !state.subMode;
     syncSubModeUI();
-    showToast(state.subMode ? 'SUB 모드 ON — 드럼 스텝을 탭해 ×2/×3/×4 연타' : 'SUB 모드 OFF');
+    showToast(state.subMode ? 'SUB mode ON — tap drum steps to cycle ×2/×3/×4 rolls' : 'SUB mode OFF');
   }
 
   function toggleMute(name) {
     if (name === 'BASS') {
       state.pattern.bass.muted = !state.pattern.bass.muted;
       engine.setTrackMute('BASS', state.pattern.bass.muted);
+      touch();
+      renderBassGrid();
     } else {
       var tr = state.pattern.tracks[name];
       tr.muted = !tr.muted;
       engine.setTrackMute(name, tr.muted);
+      touch();
+      renderDrumTrack(name);
     }
-    touch();
-    renderAll();
   }
 
   function clearTrack(name) {
     if (name === 'BASS') {
       state.pattern.bass.steps.forEach(function (s) { s.n = null; s.acc = 0; s.sld = 0; });
       if (state.selectedBassStep !== null) state.editorOctave = Math.floor(state.pattern.root / 12) - 1;
+      touch();
+      renderBassGrid();
+      renderNoteEditor();
     } else {
       for (var i = 0; i < STEPS; i++) state.pattern.tracks[name].steps[i] = 0;
       var subs = state.pattern.subSteps && state.pattern.subSteps[name];
       if (subs) for (var j = 0; j < STEPS; j++) subs[j] = 1;
+      touch();
+      renderDrumTrack(name);
     }
-    touch();
-    renderAll();
-    showToast(name + ' 스텝을 지웠어요');
+    showToast('Cleared ' + name + ' steps');
+  }
+
+  function disarmClearAll() {
+    if (clearConfirmTimer) {
+      clearTimeout(clearConfirmTimer);
+      clearConfirmTimer = null;
+    }
+    clearArmed = false;
+    if (state.els.clearAllBtn) {
+      state.els.clearAllBtn.textContent = 'CLEAR ALL';
+      state.els.clearAllBtn.classList.remove('confirming');
+    }
   }
 
   function clearAllSteps() {
-    if (!window.confirm('모든 트랙의 스텝을 지울까요? (되돌릴 수 없어요)')) return;
+    if (!clearArmed) {
+      clearArmed = true;
+      if (state.els.clearAllBtn) {
+        state.els.clearAllBtn.textContent = 'CONFIRM?';
+        state.els.clearAllBtn.classList.add('confirming');
+      }
+      showToast('Tap CLEAR ALL again to clear all steps');
+      clearConfirmTimer = setTimeout(disarmClearAll, 3000);
+      return;
+    }
+    disarmClearAll();
     DRUM_TRACKS.forEach(function (name) {
       for (var i = 0; i < STEPS; i++) state.pattern.tracks[name].steps[i] = 0;
       var subs = state.pattern.subSteps && state.pattern.subSteps[name];
@@ -1331,8 +1378,10 @@
     });
     state.pattern.bass.steps.forEach(function (s) { s.n = null; s.acc = 0; s.sld = 0; });
     touch();
-    renderAll();
-    showToast('모든 스텝을 지웠어요');
+    DRUM_TRACKS.forEach(renderDrumTrack);
+    renderBassGrid();
+    renderNoteEditor();
+    showToast('Cleared all steps');
   }
 
   function selectBassStep(step) {
@@ -1349,7 +1398,7 @@
 
   function setSelectedNote(midi) {
     if (state.selectedBassStep === null) {
-      showToast('먼저 베이스 스텝을 탭해서 선택해 주세요');
+      showToast('Select a bass step first');
       return;
     }
     var step = state.selectedBassStep;
@@ -1407,15 +1456,16 @@
     state.pattern.bass.wave = wave === 'square' ? 'square' : 'sawtooth';
     engine.setBassParams({ wave: state.pattern.bass.wave });
     touch();
-    renderAll();
+    renderBassWave();
   }
 
   function toggleLength() {
     var p = state.pattern;
     p.length = p.length === 16 ? 32 : 16;
     touch();
-    renderAll();
-    showToast(p.length === 32 ? '32스텝 (A/B) 모드' : '16스텝 모드');
+    renderLengthBtn();
+    applyGridLength();
+    showToast(p.length === 32 ? '32-step (A/B) mode' : '16-step mode');
   }
 
   function setBpm(v) {
@@ -1457,9 +1507,9 @@
       var blob = new Blob([data], { type: 'application/json' });
       var stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
       downloadBlob(blob, 'pocket-bit-' + patternSlug() + '-' + stamp + '.json');
-      showToast('패턴을 JSON 파일로 내보냈어요');
+      showToast('Exported pattern as JSON');
     } catch (err) {
-      showToast('내보내기에 실패했어요');
+      showToast('Failed to export pattern');
     }
   }
 
@@ -1471,7 +1521,7 @@
     if (state.wavBusy) return;
     var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OAC) {
-      showToast('이 브라우저는 WAV 렌더링을 지원하지 않아요');
+      showToast('WAV rendering is not supported in this browser');
       return;
     }
     var p = state.pattern;
@@ -1488,7 +1538,7 @@
     try {
       offCtx = new OAC(2, frames, sampleRate);
     } catch (err) {
-      showToast('WAV 렌더링을 시작하지 못했어요');
+      showToast('Could not start WAV rendering');
       return;
     }
 
@@ -1497,7 +1547,7 @@
       state.els.wavBtn.disabled = true;
       state.els.wavBtn.classList.add('busy');
     }
-    showToast('WAV 렌더링 중…');
+    showToast('Rendering WAV…');
 
     var offline = new AudioEngine(offCtx);
     configureEngine(offline, p);
@@ -1505,7 +1555,8 @@
     for (var l = 0; l < loops; l++) {
       for (var s = 0; s < len; s++) {
         var nominal = leadIn + (l * len + s) * stepDur;
-        PB.scheduleStep(offline, p, s, nominal, stepDur, seqState);
+        var t = nominal + PB.getSwingDelay(s, stepDur, p.swing);
+        PB.scheduleStep(offline, p, s, t, stepDur, seqState);
       }
     }
 
@@ -1525,7 +1576,7 @@
     }
     if (!renderPromise || typeof renderPromise.then !== 'function') {
       finish();
-      showToast('WAV 렌더링을 시작하지 못했어요');
+      showToast('Could not start WAV rendering');
       return;
     }
     renderPromise.then(function (buffer) {
@@ -1533,14 +1584,14 @@
         var blob = PB.encodeWav(buffer);
         downloadBlob(blob, 'pocket-bit-' + patternSlug() + '-' + p.bpm + 'bpm.wav');
         finish();
-        showToast('WAV 저장 완료!');
+        showToast('WAV exported!');
       } catch (err) {
         finish();
-        showToast('WAV 인코딩에 실패했어요');
+        showToast('Failed to encode WAV');
       }
     }, function () {
       finish();
-      showToast('WAV 렌더링에 실패했어요');
+      showToast('WAV rendering failed');
     });
   }
 
@@ -1552,14 +1603,14 @@
         var raw = JSON.parse(String(reader.result));
         var pat = normalizePattern(raw && raw.pattern ? raw.pattern : raw);
         loadPattern(pat, null);
-        showToast('패턴을 불러왔어요: ' + (pat.name || 'Imported'));
+        showToast('Imported pattern: ' + (pat.name || 'Imported'));
       } catch (err) {
-        showToast('JSON 파일을 읽지 못했어요');
+        showToast('Could not read JSON file');
       }
       state.els.importFile.value = '';
     };
     reader.onerror = function () {
-      showToast('파일을 읽지 못했어요');
+      showToast('Could not read file');
     };
     reader.readAsText(file);
   }
@@ -1569,7 +1620,7 @@
   /* ------------------------------------------------------------------------ */
   function ensureAudio() {
     return engine.ensure().then(function () { return true; }, function () {
-      showToast('이 브라우저에서는 Web Audio를 사용할 수 없어요');
+      showToast('Web Audio API is not supported in this browser');
       return false;
     });
   }
@@ -1664,8 +1715,11 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.code === 'Space' || e.key === ' ') {
-        var tag = (e.target && e.target.tagName) || '';
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+        var el = e.target;
+        var tag = (el && el.tagName) || '';
+        if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (tag === 'INPUT' && el.type !== 'range') return;
+        if (el && el.isContentEditable) return;
         if (e.repeat) return;
         e.preventDefault();
         togglePlay();

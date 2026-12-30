@@ -136,6 +136,11 @@
     this._visualTimers = [];
   };
 
+  function getSwingDelay(step, stepDur, swingPct) {
+    var swing = Math.max(0, Math.min(60, Number(swingPct) || 0)) / 100;
+    return (step % 2 === 1) ? swing * 0.5 * stepDur : 0;
+  }
+
   /* Scheduler loop: schedule every step that falls inside the look-ahead window. */
   Sequencer.prototype._tick = function () {
     var ctx = this.engine.ctx;
@@ -143,13 +148,21 @@
     if (!this.isPlaying || !ctx || !p) return;
     if (typeof this.engine.setBpm === 'function') this.engine.setBpm(p.bpm);
 
+    /* If the timer was stalled (e.g. background tab / screen lock), resync
+       instead of firing a loud catch-up burst of past steps all at once. */
+    if (this.nextStepTime < ctx.currentTime - 0.1) {
+      this._clearVisualTimers();
+      this.nextStepTime = ctx.currentTime + 0.05;
+    }
+
     var horizon = ctx.currentTime + this.lookahead;
     var guard = 0;
     while (this.nextStepTime < horizon && guard < 64) {
+      var len = p.length === 32 ? 32 : 16;
+      if (this.currentStep >= len) this.currentStep = this.currentStep % len;
       this._scheduleStep(this.currentStep, this.nextStepTime, p);
       var stepDur = 60 / p.bpm / 4;
       this.nextStepTime += stepDur; // nominal grid; swing is added at schedule time
-      var len = p.length === 32 ? 32 : 16;
       this.currentStep = (this.currentStep + 1) % len;
       guard++;
     }
@@ -158,9 +171,7 @@
   Sequencer.prototype._scheduleStep = function (step, nominalTime, p) {
     var ctx = this.engine.ctx;
     var stepDur = 60 / p.bpm / 4;
-    var swing = Math.max(0, Math.min(60, p.swing || 0)) / 100;
-    var swingDelay = (step % 2 === 1) ? swing * 0.5 * stepDur : 0;
-    var t = nominalTime + swingDelay;
+    var t = nominalTime + getSwingDelay(step, stepDur, p.swing);
 
     scheduleStep(this.engine, p, step, t, stepDur, this);
 
@@ -180,4 +191,5 @@
   global.PB = global.PB || {};
   global.PB.Sequencer = Sequencer;
   global.PB.scheduleStep = scheduleStep;
+  global.PB.getSwingDelay = getSwingDelay;
 })(typeof window !== 'undefined' ? window : this);
